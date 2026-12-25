@@ -1,3 +1,4 @@
+import { fromServer } from '../i18n'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CreditCard, LayoutGrid, ShieldCheck } from 'lucide-react'
@@ -37,7 +38,7 @@ export default function WorkspaceSettings() {
     try {
       setModules(await api('/admin/modules', { method: 'PUT', body: { modules: { [m.key]: !m.on } } }))
       await refresh()
-      toast(`${m.label} ${m.on ? 'hidden' : 'shown'} for everyone`)
+      toast(`${fromServer(m.label)} ${m.on ? 'hidden' : 'shown'} for everyone`)
     } catch (err) {
       toast(err.message, 'error')
     }
@@ -71,12 +72,12 @@ export default function WorkspaceSettings() {
           {modules.map((m) => (
             <label className={`module-row ${m.on ? 'on' : ''}`} key={m.key}>
               <span className="grow">
-                <b>{m.label}</b>
+                <b>{fromServer(m.label)}</b>
                 <span className="small muted">{HINTS[m.key]}</span>
               </span>
               {busy === m.key ? <Spinner /> : (
                 <span className="switch">
-                  <input type="checkbox" checked={m.on} onChange={() => toggle(m)} aria-label={`${m.label}: ${m.on ? 'on' : 'off'}`} />
+                  <input type="checkbox" checked={m.on} onChange={() => toggle(m)} aria-label={`${fromServer(m.label)}: ${m.on ? 'on' : 'off'}`} />
                   <i />
                 </span>
               )}

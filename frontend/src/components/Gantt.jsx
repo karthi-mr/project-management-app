@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Check } from 'lucide-react'
-import { dayToDate, dayToISO, formatDate, todayDay } from '../ui'
+import { dayToDate, dayToISO, formatDate, ShowMore, todayDay, useShown } from '../ui'
 
 const SIDE = 280 // width of the sticky label column
 const ROW = 40
@@ -23,7 +23,9 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
  * links: [{ from: rowKey, to: rowKey }]  — "from" must finish before "to" starts
  * onReschedule(row, startDay, endDay)
  */
-export default function Gantt({ rows, links = [], onReschedule, heading = 'Item', toolbar }) {
+export default function Gantt({ rows: allRows, links = [], onReschedule, heading = 'Item', toolbar }) {
+  const [shown, showMore] = useShown(200)
+  const rows = useMemo(() => allRows.slice(0, shown), [allRows, shown])
   const [zoom, setZoom] = useState('week')
   const [drag, setDrag] = useState(null) // { key, mode, startX, delta, moved }
   const scrollRef = useRef(null)
@@ -273,6 +275,7 @@ export default function Gantt({ rows, links = [], onReschedule, heading = 'Item'
           </div>
         </div>
       </div>
+      <ShowMore total={allRows.length} shown={shown} onMore={showMore} />
     </div>
   )
 }

@@ -196,7 +196,8 @@ export default function Layout() {
   // Language and time zone: the person's own choice, else the workspace's time zone.
   const prefs = user.preferences || {}
   useEffect(() => {
-    setLocale({ language: prefs.language || 'en', timeZone: prefs.timezone || user.org?.timezone || '' })
+    // Without a saved choice, the language picked on the sign-in page stays.
+    setLocale({ language: prefs.language, timeZone: prefs.timezone || user.org?.timezone || '' })
   }, [prefs.language, prefs.timezone, user.org?.timezone])
 
   // The workspace's colour is the default accent until someone picks their own.

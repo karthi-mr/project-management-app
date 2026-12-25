@@ -3,7 +3,7 @@ import { Bookmark, CalendarDays, FileUp, ListChecks, MessageSquare, Plus, Repeat
 import { api, notifyChanged } from '../../api'
 import { useConfirm, useToast } from '../../context'
 import { useUndoDelete } from '../../components/useUndo'
-import { Avatar, Field, Modal, PRIORITIES, PriorityIcon, statusesOf, SortHeader, Spinner, StatusBadge, TYPES, TypeIcon, formatDate, isOverdue, timeAgo, useOpenIssue } from '../../ui'
+import { Avatar, Field, Modal, PRIORITIES, PriorityIcon, statusesOf, ShowMore, SortHeader, Spinner, StatusBadge, TYPES, TypeIcon, formatDate, isOverdue, timeAgo, useOpenIssue, useShown } from '../../ui'
 
 export const EMPTY_FILTERS = { q: '', assignee: '', priority: '', type: '', status: '', feature: '' }
 
@@ -159,6 +159,7 @@ export function Board({ project, issues, filtered, onMove, onCreate }) {
   const [dragId, setDragId] = useState(null)
   const [overColumn, setOverColumn] = useState(null)
   const [beforeId, setBeforeId] = useState(null)
+  const [perColumn, showMore] = useShown(50)
 
   const reset = () => {
     setDragId(null)
@@ -210,7 +211,7 @@ export function Board({ project, issues, filtered, onMove, onCreate }) {
               </button>
             </div>
             <div className="kcol-body" onDragOver={(e) => e.target === e.currentTarget && setBeforeId(null)}>
-              {cards.map((issue) => (
+              {cards.slice(0, perColumn).map((issue) => (
                 <div
                   key={issue.id}
                   className={`kcard ${dragId === issue.id ? 'dragging' : ''} ${beforeId === issue.id && dragId !== issue.id ? 'drop-before' : ''}`}
@@ -254,6 +255,7 @@ export function Board({ project, issues, filtered, onMove, onCreate }) {
                   </div>
                 </div>
               ))}
+              <ShowMore total={cards.length} shown={perColumn} onMore={showMore} />
             </div>
           </div>
         )
@@ -278,6 +280,7 @@ export function IssueTable({ issues, showProject = false, bulk }) {
   const confirm = useConfirm()
   const [selected, setSelected] = useState(() => new Set())
   const [working, setWorking] = useState(false)
+  const [rows, showMore] = useShown(100)
   const [sort, setSort] = useState({ field: 'key', dir: 'desc' })
   const onSort = (field) => setSort((s) => ({ field, dir: s.field === field && s.dir === 'asc' ? 'desc' : 'asc' }))
 
@@ -406,7 +409,7 @@ export function IssueTable({ issues, showProject = false, bulk }) {
           </tr>
         </thead>
         <tbody>
-          {sorted.map((i) => (
+          {sorted.slice(0, rows).map((i) => (
             <tr key={i.id} className="clickable" onClick={() => openIssue(i.id)}>
               {bulk && (
                 <td className="c-check" onClick={(e) => e.stopPropagation()}>
@@ -444,6 +447,7 @@ export function IssueTable({ issues, showProject = false, bulk }) {
           ))}
         </tbody>
       </table>
+      <ShowMore total={sorted.length} shown={rows} onMore={showMore} />
     </div>
     </>
   )

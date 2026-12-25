@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
   AlertOctagon,
@@ -13,7 +13,7 @@ import {
   X,
   Zap,
 } from 'lucide-react'
-import { localeTag, withZone } from './i18n'
+import { localeTag, withZone, fromServer } from './i18n'
 import { useConfirm } from './context'
 
 /* ───────────── Constants ───────────── */
@@ -68,7 +68,7 @@ export function formatDate(value, withYear = false) {
 }
 
 export function timeAgo(value) {
-  if (!value) return 'never'
+  if (!value) return fromServer('never')
   const seconds = Math.max(0, (Date.now() - new Date(value).getTime()) / 1000)
   if (seconds < 60) return 'just now'
   if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`
@@ -198,13 +198,13 @@ export function Badge({ color, children, dot = true }) {
 
 /** Pass the issue: its status label and colour come from its project's workflow. */
 export const StatusBadge = ({ status, issue }) => {
-  if (issue?.status_label) return <Badge color={issue.status_color}>{issue.status_label}</Badge>
+  if (issue?.status_label) return <Badge color={issue.status_color}>{fromServer(issue.status_label)}</Badge>
   const s = byKey(STATUSES, status)
   return <Badge color={s.color}>{s.label}</Badge>
 }
 
 /** The workflow of a project (falls back to the standard five statuses). */
-export const statusesOf = (project) => (project?.statuses?.length ? project.statuses : STATUSES)
+export const statusesOf = (project) => (project?.statuses?.length ? project.statuses.map((s) => ({ ...s, label: fromServer(s.label) })) : STATUSES)
 
 export const ProjectStatusBadge = ({ status }) => {
   const s = byKey(PROJECT_STATUSES, status)
@@ -414,9 +414,9 @@ export const dayToDate = (day) => new Date(day * DAY_MS) // read with getUTC* me
 /** "in 3 days", "today", "2 days overdue" */
 export function relativeDay(iso) {
   const diff = parseDay(iso) - todayDay()
-  if (diff === 0) return 'today'
-  if (diff === 1) return 'tomorrow'
-  if (diff === -1) return 'yesterday'
+  if (diff === 0) return fromServer('today')
+  if (diff === 1) return fromServer('tomorrow')
+  if (diff === -1) return fromServer('yesterday')
   return diff > 0 ? `in ${diff} days` : `${-diff} days overdue`
 }
 
@@ -608,3 +608,14 @@ export const ACCENTS = [
 
 /** A moment in time as date and time, in the chosen language and time zone. */
 export const formatDateTime = (value) => (value ? new Date(value).toLocaleString(localeTag(), withZone({ dateStyle: 'medium', timeStyle: 'short' })) : '')
+
+/** Draws a long list a part at a time, so thousands of rows never slow the page down. */
+export function useShown(step) {
+  const [count, setCount] = useState(step)
+  return [count, () => setCount((n) => n + step * 2)]
+}
+
+export function ShowMore({ total, shown, onMore }) {
+  if (total <= shown) return null
+  return <button type="button" className="btn btn-ghost show-more" onClick={onMore}>Show more ({total - shown} left)</button>
+}

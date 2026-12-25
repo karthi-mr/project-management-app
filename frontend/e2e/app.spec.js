@@ -497,3 +497,65 @@ test('phones show cards instead of wide tables, and pinned tabs come first in ev
   await expect(page.getByRole('dialog', { name: 'Assistant' })).toBeVisible()
   errors.check()
 })
+
+test('a project with 3,000 imported issues shows every one of them', async ({ page, request }) => {
+  test.setTimeout(90_000)
+  const errors = watchErrors(page)
+  const ws = await signUp(request)
+  const project = await call(request, ws.token, 'POST', '/api/projects', { name: 'Big move', key: 'BIG' })
+  const rows = Array.from({ length: 3000 }, (_, n) => `Task ${n + 1},${n % 3 ? 'To do' : 'Done'},${String((n % 28) + 1).padStart(2, '0')}/04/2027`)
+  const headers = { Authorization: `Bearer ${ws.token}` }
+  const preview = await (await request.post(`/api/import/preview?name=big.csv&project_id=${project.id}`, { headers, data: Buffer.from(`Title,Status,Due date\n${rows.join('\n')}`) })).json()
+  const result = await call(request, ws.token, 'POST', `/api/projects/${project.id}/import`, { upload: preview.upload, mapping: { title: 'Title', status: 'Status', due_date: 'Due date' }, statuses: { 'To do': 'todo', Done: 'done' } })
+  expect(result.issues).toBe(3000)
+
+  await signInAs(page, ws.token)
+  const timed = async (name, url, ready) => {
+    const start = Date.now()
+    await page.goto(url)
+    await ready()
+    if (process.env.E2E_TIMES) console.log(`TIME ${name} ${Date.now() - start}ms`)
+  }
+  const P = `/projects/${project.id}`
+  await timed('list', `${P}?tab=list`, () => expect(page.getByRole('tab', { name: /^List/ })).toContainText('3000'))
+  await expect(page.locator('.issue-cards tbody tr')).toHaveCount(100)
+  await page.getByRole('button', { name: 'Show more (2900 left)' }).click()
+  await expect(page.locator('.issue-cards tbody tr')).toHaveCount(300)
+  // The last imported row is found, although it is on the third page of the server's answer.
+  await page.getByLabel('Filter issues').fill('Task 3000')
+  await expect(page.locator('.issue-cards tbody tr')).toHaveCount(1)
+  await timed('board', `${P}?tab=board`, () => expect(page.locator('.kcol-header', { hasText: 'To do' })).toContainText('2000'))
+  await timed('overview', P, () => expect(page.getByText('Project health')).toBeVisible())
+  await timed('timeline', `${P}?tab=timeline`, () => expect(page.getByRole('button', { name: /^Show more/ })).toBeVisible())
+  await timed('sprints', `${P}?tab=sprints`, () => expect(page.getByText('No sprints yet')).toBeVisible())
+  errors.check()
+})
+
+test('choosing a language translates every screen, and leaves what people wrote alone', async ({ page, request }) => {
+  const errors = watchErrors(page)
+  const ws = await signUp(request)
+  const project = await call(request, ws.token, 'POST', '/api/projects', { name: 'Overdue settings', key: 'OVR' })
+  await call(request, ws.token, 'POST', '/api/issues', { project_id: project.id, title: 'Save changes' })
+
+  await signInAs(page, ws.token)
+  await page.goto('/profile')
+  const picker = page.locator('select', { has: page.locator('option[value="ta"]') })
+  await expect(picker.locator('option')).toHaveText(['English', 'हिन्दी', 'தமிழ்'])
+  await picker.selectOption('ta')
+  await expect(page.getByRole('heading', { name: 'மொழியும் நேர மண்டலமும்' })).toBeVisible()
+
+  // Screens inside a project, default statuses and activity from the server are translated. Names and titles are not.
+  await page.goto(`/projects/${project.id}?tab=board`)
+  await expect(page.locator('.kcol-header').first()).toContainText('நிலுவை')
+  await expect(page.getByRole('heading', { name: 'Overdue settings' })).toBeVisible()
+  await expect(page.getByText('Save changes')).toBeVisible()
+  await page.goto(`/projects/${project.id}?tab=activity`)
+  await expect(page.getByText('பணி “Save changes” ஐ உருவாக்கினார்')).toBeVisible()
+
+  await page.goto('/profile')
+  await picker.selectOption('hi')
+  await expect(page.getByRole('heading', { name: 'भाषा और समय क्षेत्र' })).toBeVisible()
+  await picker.selectOption('en')
+  await expect(page.getByRole('heading', { name: 'Language and time zone' })).toBeVisible()
+  errors.check()
+})

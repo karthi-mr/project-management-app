@@ -1,3 +1,4 @@
+import { fromServer } from '../i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Bell, CheckCheck } from 'lucide-react'
@@ -124,7 +125,7 @@ export default function NotificationBell() {
                 <button className={`bell-item ${note.is_read ? '' : 'unread'}`} key={note.id} onClick={() => openUpdate(note)}>
                   <span className={`bell-dot ${note.is_read ? 'read' : ''}`} />
                   <span className="grow">
-                    <div style={{ overflowWrap: 'anywhere' }}>{note.message}</div>
+                    <div style={{ overflowWrap: 'anywhere' }}>{fromServer(note.message)}</div>
                     <div className="small faint">{timeAgo(note.created_at)}</div>
                   </span>
                 </button>

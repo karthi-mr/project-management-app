@@ -64,7 +64,7 @@ export default function ThemeToggle({ labels = false }) {
   const Current = resolved === 'dark' ? Moon : Sun
   return (
     <div className="theme-menu" ref={box}>
-      <button type="button" className={`theme-btn ${resolved}`} onClick={() => setOpen((v) => !v)} aria-haspopup="menu" aria-expanded={open} aria-label={`Theme: ${theme}. Change theme`} title="Change theme">
+      <button type="button" className={`theme-btn ${resolved}`} onClick={() => setOpen((v) => !v)} aria-haspopup="menu" aria-expanded={open} aria-label={`Theme: ${OPTIONS.find((o) => o.key === theme)?.label}. Change theme`} title="Change theme">
         <Current size={16} />
       </button>
       {open && (

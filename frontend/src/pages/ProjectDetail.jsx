@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Pin, PinOff, Boxes, FlaskConical, Activity, BarChart3, CalendarDays, ChevronLeft, Columns3, FileText, Flag, GanttChart, Layers, LayoutDashboard, List, Plus, Rocket, Search, Settings, ShieldAlert, Stamp, Users, Zap } from 'lucide-react'
-import { api, notifyChanged, onChanged } from '../api'
+import { api, apiAll, notifyChanged, onChanged } from '../api'
 import { useAuth, useToast } from '../context'
 import { useUndoDelete } from '../components/useUndo'
 import { AvatarStack, Empty, ProjectStatusBadge, PageSkeleton, ProjectIcon, statusesOf, formatDate, isOverdue } from '../ui'
@@ -130,9 +130,9 @@ export default function ProjectDetail() {
     try {
       const p = await api(`/projects/${projectId}`)
       // Only ask for the sections this person may see; a refusal never blocks the page.
-      const part = (section, path) => (p.sections.includes(section) ? api(path).catch(() => []) : Promise.resolve([]))
+      const part = (section, path) => (p.sections.includes(section) ? (section === 'issues' ? apiAll : api)(path).catch(() => []) : Promise.resolve([]))
       const [i, m, f, r, rk, ck, md] = await Promise.all([
-        part('issues', `/issues?project_id=${projectId}&limit=1000`),
+        part('issues', `/issues?project_id=${projectId}`),
         part('milestones', `/projects/${projectId}/milestones`),
         part('features', `/projects/${projectId}/features`),
         part('releases', `/projects/${projectId}/releases`),

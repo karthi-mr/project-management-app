@@ -1,3 +1,5 @@
+import { fromServer } from './i18n'
+
 const TOKEN_KEY = 'pm_token'
 
 export function getToken() {
@@ -18,7 +20,7 @@ export function setToken(token) {
 }
 
 function errorMessage(detail, status) {
-  if (typeof detail === 'string') return detail
+  if (typeof detail === 'string') return fromServer(detail)
   if (Array.isArray(detail)) {
     return detail
       .map((d) => {
@@ -102,4 +104,16 @@ export async function uploadImage(file) {
   const data = await res.json().catch(() => null)
   if (!res.ok) throw new Error(typeof data?.detail === 'string' ? data.detail : `Upload failed (${res.status})`)
   return data.url
+}
+
+const PAGE = 1000
+
+/** Every row of a list the server sends in pages, however long it is. */
+export async function apiAll(path) {
+  const rows = new Map() // by id: a row that moves between pages while loading is kept once
+  for (let offset = 0; ; offset += PAGE) {
+    const page = await api(`${path}${path.includes('?') ? '&' : '?'}limit=${PAGE}&offset=${offset}`)
+    page.forEach((row) => rows.set(row.id, row))
+    if (page.length < PAGE) return [...rows.values()]
+  }
 }

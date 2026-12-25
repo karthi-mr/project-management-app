@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Building2, Copy, CreditCard, Download, FileText, FolderKanban, ImagePlus, Info, KeyRound, Pencil, Trash2, Users } from 'lucide-react'
 import { api, getToken, uploadImage } from '../api'
-import { timeZones } from '../i18n'
+import { timeZones, fromServer } from '../i18n'
 import { ACCENTS } from '../ui'
 import { useAuth, useConfirm, useToast } from '../context'
 import { Empty, Field, Modal, PageSkeleton, Progress, Spinner, formatDate, timeAgo } from '../ui'
@@ -178,7 +178,7 @@ function RequestModal({ plan, org, settings, addons, preselect, onClose, onSent 
     setBusy(true)
     try {
       const sent = await api('/billing/requests', { method: 'POST', body: { plan_id: plan.id, seats: Number(seats), period, payment_reference: reference, note, coupon_code: couponError ? '' : coupon.trim(), addons: picked.map((a) => a.key) } })
-      toast(sent.status === 'approved' ? `You are now on ${plan.name}.` : 'Request sent. Your license is activated once the payment is confirmed.')
+      toast(sent.status === 'approved' ? `You are now on ${fromServer(plan.name)}.` : 'Request sent. Your license is activated once the payment is confirmed.')
       onSent()
     } catch (err) {
       toast(err.message, 'error')
@@ -187,7 +187,7 @@ function RequestModal({ plan, org, settings, addons, preselect, onClose, onSent 
   }
 
   return (
-    <Modal title={`Request ${plan.name}`} onClose={onClose}>
+    <Modal title={`Request ${fromServer(plan.name)}`} onClose={onClose}>
       <form onSubmit={submit}>
         <div className="modal-body stack">
           <div className="form-grid">
@@ -198,7 +198,7 @@ function RequestModal({ plan, org, settings, addons, preselect, onClose, onSent 
               </div>
               {saving > 0 && <span className="hint">Yearly saves {money(saving, settings.currency)} per user.</span>}
             </Field>
-            <Field label="Users" hint={`You have ${org.usage.users} active ${org.usage.users === 1 ? 'user' : 'users'}${plan.max_users != null ? `. ${plan.name} covers up to ${plan.max_users}.` : '.'}`}>
+            <Field label="Users" hint={`You have ${org.usage.users} active ${org.usage.users === 1 ? 'user' : 'users'}${plan.max_users != null ? `. ${fromServer(plan.name)} covers up to ${plan.max_users}.` : '.'}`}>
               <input className="input" type="number" min={minSeats} max={plan.max_users ?? 100000} value={seats} onChange={(e) => setSeats(e.target.value)} required />
             </Field>
           </div>
@@ -213,11 +213,11 @@ function RequestModal({ plan, org, settings, addons, preselect, onClose, onSent 
                     <label key={a.key} className={`addon-pick ${fixed ? 'fixed' : ''}`}>
                       <input type="checkbox" checked={fixed || chosen.has(a.key)} disabled={fixed} onChange={() => toggle(a.key)} />
                       <span className="grow">
-                        <b>{a.name}</b>
-                        <span className="small muted">{a.description}</span>
+                        <b>{fromServer(a.name)}</b>
+                        <span className="small muted">{fromServer(a.description)}</span>
                       </span>
                       <span className="small nowrap">
-                        {state === 'included' ? `In ${plan.name}` : state === 'free' ? 'Free for you' : `+${money(perUser(a), settings.currency)}`}
+                        {state === 'included' ? `In ${fromServer(plan.name)}` : state === 'free' ? 'Free for you' : `+${money(perUser(a), settings.currency)}`}
                       </span>
                     </label>
                   )
@@ -256,7 +256,7 @@ function RequestModal({ plan, org, settings, addons, preselect, onClose, onSent 
         </div>
         <div className="modal-footer">
           <button type="button" className="btn btn-ghost" onClick={onClose}>Cancel</button>
-          <button className="btn btn-primary" disabled={busy}>{busy ? <Spinner /> : total > 0 ? 'Send request' : `Switch to ${plan.name}`}</button>
+          <button className="btn btn-primary" disabled={busy}>{busy ? <Spinner /> : total > 0 ? 'Send request' : `Switch to ${fromServer(plan.name)}`}</button>
         </div>
       </form>
     </Modal>
@@ -306,7 +306,7 @@ export default function Billing() {
 
   if (!data) return <div className="page"><PageSkeleton /></div>
   const { org, plans, settings, requests, invoices, addons = [] } = data
-  const addonName = (key) => addons.find((a) => a.key === key)?.name || key
+  const addonName = (key) => fromServer(addons.find((a) => a.key === key)?.name || key)
   const pending = requests.find((r) => r.status === 'pending')
   const currentPaid = !org.is_trial && org.plan
 
@@ -347,7 +347,7 @@ export default function Billing() {
           </div>
           <div className="card-body stack" style={{ gap: 12 }}>
             <div className="row between row-wrap">
-              <span style={{ fontSize: 22, fontWeight: 700 }}>{org.plan?.name || 'No plan'}</span>
+              <span style={{ fontSize: 22, fontWeight: 700 }}>{fromServer(org.plan?.name) || 'No plan'}</span>
               <LicenseBadge status={org.status} />
             </div>
             <div className="muted">
@@ -359,7 +359,7 @@ export default function Billing() {
             </div>
             {org.addons.length > 0 && (
               <div className="row row-wrap" style={{ gap: 6 }}>
-                {org.addons.map((a) => <span className="tag" key={a.key}>{a.name}{a.free ? ' · free' : ''}</span>)}
+                {org.addons.map((a) => <span className="tag" key={a.key}>{fromServer(a.name)}{a.free ? ' · free' : ''}</span>)}
               </div>
             )}
             {org.license_key && (
@@ -388,7 +388,7 @@ export default function Billing() {
         <div className="card card-pad stack" style={{ marginBottom: 18, gap: 10, borderColor: '#f59e0b' }}>
           <div className="row between row-wrap">
             <div>
-              <b>{pending.plan_name}</b>{pending.addons.length > 0 && ` + ${pending.addons.map(addonName).join(', ')}`} for {seatsText(pending.seats)}, {pending.period}: <b>{money(pending.amount, pending.currency)}</b>{pending.discount_note ? <span className="muted small"> ({pending.discount_note})</span> : null}{' '}
+              <b>{fromServer(pending.plan_name)}</b>{pending.addons.length > 0 && ` + ${pending.addons.map(addonName).join(', ')}`} for {seatsText(pending.seats)}, {fromServer(pending.period)}: <b>{money(pending.amount, pending.currency)}</b>{pending.discount_note ? <span className="muted small"> ({pending.discount_note})</span> : null}{' '}
               <RequestBadge status="pending" />
               <div className="small muted">Sent {timeAgo(pending.created_at)} by {pending.requested_by}{pending.payment_reference ? ` · reference ${pending.payment_reference}` : ' · no transfer reference yet'}</div>
             </div>
@@ -405,16 +405,16 @@ export default function Billing() {
           return (
             <div className={`card plan-card ${current ? 'current' : ''}`} key={plan.id}>
               <div className="row between">
-                <h3>{plan.name}</h3>
+                <h3>{fromServer(plan.name)}</h3>
                 {current && <span className="tag">Your plan</span>}
               </div>
-              <p className="muted small" style={{ minHeight: 34 }}>{plan.description}</p>
+              <p className="muted small" style={{ minHeight: 34 }}>{fromServer(plan.description)}</p>
               <div className="plan-price">
                 {money(plan.price_monthly, settings.currency)} <span>per user / month</span>
               </div>
               <div className="small muted">or {money(plan.price_yearly, settings.currency)} per user / year</div>
               <button className={`btn btn-block ${current ? '' : 'btn-primary'}`} disabled={Boolean(pending) || org.status === 'suspended'} onClick={() => setChoosing({ plan })} title={pending ? 'You already have a request waiting' : undefined}>
-                {current ? 'Renew or change users' : plan.price_monthly === 0 ? `Switch to ${plan.name}` : `Request ${plan.name}`}
+                {current ? 'Renew or change users' : plan.price_monthly === 0 ? `Switch to ${fromServer(plan.name)}` : `Request ${fromServer(plan.name)}`}
               </button>
               <PlanFeatures plan={plan} />
             </div>
@@ -427,7 +427,7 @@ export default function Billing() {
         <>
           <h2 id="addons" style={{ marginBottom: 4 }}>Add-ons</h2>
           <p className="muted small" style={{ marginBottom: 12 }}>
-            Extras on top of any plan, priced per user. {currentPaid ? `Add one to ${org.plan.name} with a new request.` : 'Choose a plan above and pick add-ons in the same request.'}
+            Extras on top of any plan, priced per user. {currentPaid ? `Add one to ${fromServer(org.plan.name)} with a new request.` : 'Choose a plan above and pick add-ons in the same request.'}
           </p>
           <div className="addon-grid" style={{ marginBottom: 24 }}>
             {addons.map((a) => {
@@ -436,13 +436,13 @@ export default function Billing() {
               return (
                 <div className={`card addon-card ${state !== 'off' ? 'on' : ''}`} key={a.key}>
                   <div className="row between" style={{ gap: 8 }}>
-                    <h3>{a.name}</h3>
+                    <h3>{fromServer(a.name)}</h3>
                     {state === 'active' && <span className="tag">Active</span>}
                     {state === 'free' && <span className="tag">Free for you</span>}
                     {state === 'included' && <span className="tag">In your plan</span>}
                     {state === 'off' && !currentPaid && org.status === 'trial' && <span className="tag">In your trial</span>}
                   </div>
-                  <p className="muted small grow">{a.description}</p>
+                  <p className="muted small grow">{fromServer(a.description)}</p>
                   <div className="row between row-wrap" style={{ gap: 8 }}>
                     <span><b>{money(a.price_monthly, settings.currency)}</b> <span className="muted small">per user / month</span></span>
                     {!covered && currentPaid && (
@@ -468,7 +468,7 @@ export default function Billing() {
                 <tbody>
                   {requests.map((r) => (
                     <tr key={r.id}>
-                      <td><b>{r.plan_name}</b><div className="faint small">{r.addons.length > 0 && `+ ${r.addons.map(addonName).join(', ')} · `}{seatsText(r.seats)} · {r.period}</div></td>
+                      <td><b>{fromServer(r.plan_name)}</b><div className="faint small">{r.addons.length > 0 && `+ ${r.addons.map(addonName).join(', ')} · `}{seatsText(r.seats)} · {fromServer(r.period)}</div></td>
                       <td>{money(r.amount, r.currency)}</td>
                       <td><RequestBadge status={r.status} />{r.decision_note && <div className="muted small" style={{ marginTop: 3 }}>“{r.decision_note}”</div>}</td>
                       <td className="muted small">{formatDate(r.created_at, true)}</td>
@@ -489,7 +489,7 @@ export default function Billing() {
                   {invoices.map((i) => (
                     <tr key={i.id} className="clickable" onClick={() => setInvoiceId(i.id)}>
                       <td><b>{i.number}</b></td>
-                      <td>{i.plan_name}<div className="faint small">{seatsText(i.seats)} · {i.period}</div></td>
+                      <td>{fromServer(i.plan_name)}<div className="faint small">{seatsText(i.seats)} · {fromServer(i.period)}</div></td>
                       <td>{money(i.amount, i.currency)}</td>
                       <td className="muted small">{formatDate(i.issued_at, true)}</td>
                     </tr>

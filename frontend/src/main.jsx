@@ -1,20 +1,5 @@
-import React from 'react'
-import ReactDOM from 'react-dom/client'
-import { BrowserRouter } from 'react-router-dom'
-import App from './App'
-import { AuthProvider, FeedbackProvider, ThemeProvider } from './context'
+import { loadLanguage } from './i18n'
 import './styles.css'
 
-ReactDOM.createRoot(document.getElementById('root')).render(
-  <React.StrictMode>
-    <BrowserRouter>
-      <ThemeProvider>
-        <FeedbackProvider>
-          <AuthProvider>
-            <App />
-          </AuthProvider>
-        </FeedbackProvider>
-      </ThemeProvider>
-    </BrowserRouter>
-  </React.StrictMode>,
-)
+// The words come first: labels are read as the screens load.
+loadLanguage().then(() => import('./start.jsx'))

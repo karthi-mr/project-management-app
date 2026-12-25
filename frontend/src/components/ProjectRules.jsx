@@ -1,3 +1,4 @@
+import { fromServer } from '../i18n'
 import { useEffect, useState } from 'react'
 import { Check, Eye, EyeOff, FileText, Hourglass, Pencil, Plus, Send, Trash2, Zap } from 'lucide-react'
 import { api, notifyChanged } from '../api'
@@ -184,11 +185,11 @@ function describe(rule, project) {
   const c = rule.config || {}
   const a = c.action || {}
   const statusLabel = (key) => statusesOf(project).find((s) => s.key === key)?.label || key
-  const member = (id) => project.members.find((m) => m.id === id)?.full_name || 'someone'
+  const member = (id) => project.members.find((m) => m.id === id)?.full_name || fromServer('someone')
   const when = {
     issue_created: 'When an issue is created',
     status_changed: c.status ? `When an issue moves to ${statusLabel(c.status)}` : 'When an issue changes status',
-    due_soon: `When an issue is due ${c.days === 0 ? 'today' : `within ${c.days} day${c.days === 1 ? '' : 's'}`}`,
+    due_soon: `When an issue is due ${c.days === 0 ? fromServer('today') : `within ${c.days} day${c.days === 1 ? '' : 's'}`}`,
     feature_done: 'When every issue of a feature is done',
   }[rule.trigger]
   const filters = [c.conditions?.type, c.conditions?.priority && `${c.conditions.priority} priority`].filter(Boolean)
@@ -685,17 +686,17 @@ export function Approvals({ project }) {
       <Avatar user={a.requester} size={30} />
       <span className="grow" style={{ minWidth: 0 }}>
         <div className="row row-wrap" style={{ gap: 8 }}>
-          <span className="tag">{a.kind_label}</span>
-          <b>{a.title}</b>
+          <span className="tag">{fromServer(a.kind_label)}</span>
+          <b>{a.kind === 'stage' ? fromServer(a.title) : a.title}</b>
           <ApprovalBadge approval={a} />
         </div>
         <div className="small muted">
           {a.requester?.id === user.id ? 'You' : a.requester?.full_name || 'Automation'} asked{' '}
           {a.approver && a.status === 'pending' ? (a.approver.id === user.id ? 'you' : a.approver.full_name) : 'the owner and managers'} · {timeAgo(a.created_at)}
-          {a.decided_at && a.status !== 'cancelled' && ` · ${a.status} by ${a.approver?.full_name || 'the system'} ${timeAgo(a.decided_at)}`}
+          {a.decided_at && a.status !== 'cancelled' && ` · ${fromServer(a.status)} by ${a.approver?.full_name || 'the system'} ${timeAgo(a.decided_at)}`}
         </div>
-        {a.note && <div className="small" style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{a.note}</div>}
-        {a.decision_note && <div className="small" style={{ marginTop: 4 }}><b>{a.approver?.full_name || 'Note'}:</b> {a.decision_note}</div>}
+        {a.note && <div className="small" style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{a.note.startsWith('Automatic: ') ? fromServer(a.note) : a.note}</div>}
+        {a.decision_note && <div className="small" style={{ marginTop: 4 }}><b>{a.approver?.full_name || 'Note'}:</b> {a.decision_note.startsWith('Automatic: ') ? fromServer(a.decision_note) : a.decision_note}</div>}
       </span>
       {a.status === 'pending' && a.can_decide && (
         <span className="row" style={{ gap: 6 }}>

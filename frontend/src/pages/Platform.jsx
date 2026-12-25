@@ -1,3 +1,4 @@
+/* i18n-ignore: only the platform owner sees these screens */
 import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {

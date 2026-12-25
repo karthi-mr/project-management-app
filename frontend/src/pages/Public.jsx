@@ -6,7 +6,7 @@ import {
 import { api } from '../api'
 import { Field, timeAgo, formatDateTime } from '../ui'
 import { Badge, FEATURE_STAGES, MILESTONE_STAGES, PRIORITIES, Progress, RELEASE_STATUSES, Spinner, byKey, formatDate } from '../ui'
-import { LANGUAGES, getLanguage, setLocale, useT } from '../i18n'
+import { LANGUAGES, getLanguage, setLocale, useT, fromServer } from '../i18n'
 import { PlanFeatures, money } from '../components/License'
 import ThemeToggle from '../components/ThemeToggle'
 import { StageSteps } from './AuthPages'
@@ -110,8 +110,8 @@ export function Landing() {
           <div className="plan-grid">
             {data.plans.map((plan) => (
               <div className="card plan-card" key={plan.id}>
-                <h3>{plan.name}</h3>
-                <p className="muted small" style={{ minHeight: 34 }}>{plan.description}</p>
+                <h3>{fromServer(plan.name)}</h3>
+                <p className="muted small" style={{ minHeight: 34 }}>{fromServer(plan.description)}</p>
                 <div className="plan-price">{money(plan.price_monthly, s.currency)} <span>{t('land.perUserMonth')}</span></div>
                 <div className="small muted">or {money(plan.price_yearly, s.currency)} per user / year</div>
                 {s.allow_signup && <Link className="btn btn-primary btn-block" to="/signup">{t('land.start')}</Link>}
@@ -127,8 +127,8 @@ export function Landing() {
             <div className="addon-grid">
               {data.addons.map((a) => (
                 <div className="card addon-card" key={a.key}>
-                  <h3>{a.name}</h3>
-                  <p className="muted small grow">{a.description}</p>
+                  <h3>{fromServer(a.name)}</h3>
+                  <p className="muted small grow">{fromServer(a.description)}</p>
                   <span><b>+{money(a.price_monthly, s.currency)}</b> <span className="muted small">per user / month</span></span>
                 </div>
               ))}

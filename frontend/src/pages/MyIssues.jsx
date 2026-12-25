@@ -1,26 +1,18 @@
+import { fromServer } from '../i18n'
 import { useEffect, useState } from 'react'
 import { CalendarDays, Inbox } from 'lucide-react'
-import { api, onChanged } from '../api'
-import {
-  Empty,
-  PriorityIcon,
-  PageSkeleton,
-  STATUSES,
-  Spinner,
-  TypeIcon,
-  formatDate,
-  isOverdue,
-  useOpenIssue,
-} from '../ui'
+import { apiAll, onChanged } from '../api'
+import { Empty, formatDate, isOverdue, PageSkeleton, PriorityIcon, ShowMore, Spinner, STATUSES, TypeIcon, useOpenIssue, useShown } from '../ui'
 
 export default function MyIssues() {
   const openIssue = useOpenIssue()
   const [issues, setIssues] = useState(null)
   const [error, setError] = useState('')
   const [showDone, setShowDone] = useState(false)
+  const [shown, showMore] = useShown(100)
 
   useEffect(() => {
-    const load = () => api('/issues?mine=true&limit=1000').then(setIssues).catch((e) => setError(e.message))
+    const load = () => apiAll('/issues?mine=true').then(setIssues).catch((e) => setError(e.message))
     load()
     return onChanged(load)
   }, [])
@@ -34,8 +26,8 @@ export default function MyIssues() {
   const groupMap = new Map()
   for (const issue of issues) {
     if (!showDone && issue.status === 'done') continue
-    const name = issue.status === 'done' ? 'done' : (issue.status_label || issue.status).toLowerCase()
-    if (!groupMap.has(name)) groupMap.set(name, { key: name, label: issue.status === 'done' ? 'Done' : issue.status_label, color: issue.status_color, items: [], done: issue.status === 'done' })
+    const name = issue.status === 'done' ? fromServer('done') : fromServer(issue.status_label || issue.status).toLowerCase()
+    if (!groupMap.has(name)) groupMap.set(name, { key: name, label: issue.status === 'done' ? 'Done' : fromServer(issue.status_label), color: issue.status_color, items: [], done: issue.status === 'done' })
     groupMap.get(name).items.push(issue)
   }
   const order = STATUSES.map((st) => st.label.toLowerCase())
@@ -70,7 +62,7 @@ export default function MyIssues() {
                 <i style={{ width: 8, height: 8, borderRadius: '50%', background: g.color }} />
                 {g.label} <span className="faint">{g.items.length}</span>
               </div>
-              {g.items.map((issue) => (
+              {g.items.slice(0, shown).map((issue) => (
                 <button className="list-row" key={issue.id} onClick={() => openIssue(issue.id)} style={{ borderTop: '1px solid var(--border)' }}>
                   <TypeIcon type={issue.type} />
                   <span className="issue-key">{issue.key}</span>
@@ -89,6 +81,7 @@ export default function MyIssues() {
                   <PriorityIcon priority={issue.priority} />
                 </button>
               ))}
+              <ShowMore total={g.items.length} shown={shown} onMore={showMore} />
             </div>
           ))}
         </div>

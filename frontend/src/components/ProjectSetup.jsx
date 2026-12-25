@@ -66,7 +66,7 @@ const NEW_COLORS = ['#06b6d4', '#ec4899', '#84cc16', '#f97316', '#8b5cf6', '#14b
 export function WorkflowCard({ project, issues, reload }) {
   const toast = useToast()
   const confirm = useConfirm()
-  const [rows, setRows] = useState(() => statusesOf(project).map((s) => ({ ...s })))
+  const [rows, setRows] = useState(() => (project.statuses?.length ? project.statuses : statusesOf(project)).map((s) => ({ ...s })))
   const [busy, setBusy] = useState(false)
 
   const done = rows.find((r) => r.key === 'done')

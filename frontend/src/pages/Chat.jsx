@@ -8,7 +8,7 @@ import { Avatar, AvatarStack, Field, Modal, Spinner, timeAgo, useOpenIssue } fro
 import { ComposePopup, MessageText, commandOptions, mentionOptions, popupFor, runCommand } from '../components/ChatExtras'
 import { useConfirm } from '../context'
 import { useFeature } from '../components/License'
-import { localeTag, withZone } from '../i18n'
+import { localeTag, withZone, fromServer } from '../i18n'
 
 const REACTIONS = ['👍', '❤️', '😂', '🎉', '😮', '😢', '🙏', '✅']
 const EMOJI = ['😀', '😂', '😊', '😍', '🤔', '😅', '😢', '😎', '👍', '👎', '👏', '🙏', '🙌', '💪', '🎉', '🔥', '❤️', '✅', '❌', '⭐', '🚀', '👀', '💡', '☕']
@@ -484,7 +484,7 @@ function Thread({ conv, online, people, onBack, onActivity, onGroupChanged }) {
                 return (
                   <div key={m.id} style={{ display: 'contents' }}>
                     {newDay && <div className="chat-day">{dayLabel(m.created_at)}</div>}
-                    <div className="chat-system">{m.body} · {clock(m.created_at)}</div>
+                    <div className="chat-system">{fromServer(m.body)} · {clock(m.created_at)}</div>
                   </div>
                 )
               }
@@ -745,7 +745,7 @@ export default function Chat() {
                     </div>
                     <div className="row between" style={{ gap: 8 }}>
                       <span className="preview truncate">
-                        {c.last_message ? `${c.last_message.action ? '' : c.last_message.sender_name === 'You' ? 'You: ' : c.kind === 'group' && c.last_message.sender_name !== 'Someone' ? `${c.last_message.sender_name}: ` : ''}${c.last_message.body}` : 'No messages yet'}
+                        {c.last_message ? `${c.last_message.action ? '' : c.last_message.sender_name === 'You' ? `${fromServer('You:')} ` : c.kind === 'group' && c.last_message.sender_name !== 'Someone' ? `${c.last_message.sender_name}: ` : ''}${c.last_message.sender_name === 'Someone' ? fromServer(c.last_message.body) : c.last_message.body}` : 'No messages yet'}
                       </span>
                       {c.mentions > 0 && c.id !== activeId && <span className="chat-badge mention-badge" title={`${c.mentions} unread ${c.mentions === 1 ? 'mention' : 'mentions'}`}>@</span>}
                       {c.unread > 0 && c.id !== activeId && <span className="chat-badge">{c.unread > 99 ? '99+' : c.unread}</span>}

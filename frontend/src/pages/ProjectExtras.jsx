@@ -1,3 +1,4 @@
+import { fromServer } from '../i18n'
 import { useEffect, useMemo, useState } from 'react'
 import { CalendarDays, Download, FileText, Pencil, Plus, Printer, ShieldAlert, Stamp, Trash2, X } from 'lucide-react'
 import { api, notifyChanged } from '../api'
@@ -441,7 +442,7 @@ function LineChart({ series, labels, height = 190 }) {
   const ticks = [0, 0.5, 1].map((f) => Math.round(max * f))
   const step = Math.max(1, Math.ceil(count / 7))
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} className="line-chart" role="img" aria-label="Burndown chart">
+    <svg viewBox={`0 0 ${width} ${height}`} className="line-chart" role="img" aria-label={fromServer('Burndown chart')}>
       {ticks.map((t) => (
         <g key={t}>
           <line x1={pad.l} x2={width - pad.r} y1={y(t)} y2={y(t)} className="grid" />
@@ -528,7 +529,7 @@ export function Reports({ project, issues, features, milestones, risks }) {
       { label: 'Key', value: (i) => i.key },
       { label: 'Title', value: (i) => i.title },
       { label: 'Type', value: (i) => i.type },
-      { label: 'Status', value: (i) => i.status_label || byKey(STATUSES, i.status).label },
+      { label: 'Status', value: (i) => fromServer(i.status_label) || byKey(STATUSES, i.status).label },
       { label: 'Priority', value: (i) => byKey(PRIORITIES, i.priority).label },
       { label: 'Assignee', value: (i) => i.assignee?.full_name },
       { label: 'Feature', value: (i) => i.feature_title },

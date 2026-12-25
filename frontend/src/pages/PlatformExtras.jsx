@@ -1,3 +1,4 @@
+/* i18n-ignore: only the platform owner sees these screens */
 import { useCallback, useEffect, useState } from 'react'
 import { Megaphone, Pencil, Plus, Snowflake, Tag, Trash2, LifeBuoy } from 'lucide-react'
 import { api } from '../api'

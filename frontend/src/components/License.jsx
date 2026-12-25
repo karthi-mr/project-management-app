@@ -1,3 +1,4 @@
+import { fromServer } from '../i18n'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertTriangle, Check, Clock, Lock, Plus, Printer } from 'lucide-react'
@@ -95,7 +96,7 @@ export function UpgradeNotice({ feature, compact = false }) {
         <div style={{ fontWeight: 650 }}>{FEATURE_LABELS[feature]} is not part of your plan</div>
         <div className="muted small">
           {isAdmin
-            ? `Add the ${ADDON_FOR[feature] || 'matching'} add-on to ${user.org?.plan?.name || 'your plan'}, or move to a larger plan.`
+            ? `Add the ${ADDON_FOR[feature] || 'matching'} add-on to ${fromServer(user.org?.plan?.name) || 'your plan'}, or move to a larger plan.`
             : `Ask a workspace administrator to add ${ADDON_FOR[feature] ? `the ${ADDON_FOR[feature]} add-on` : 'it'} on the Billing page.`}
         </div>
       </div>
@@ -121,7 +122,7 @@ export function LicenseBanner({ path = '/' }) {
   if (!org) return null
   const isAdmin = user.role === 'admin'
   const days = org.days_left
-  const dayText = days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`
+  const dayText = days === 0 ? fromServer('today') : days === 1 ? fromServer('tomorrow') : `in ${days} days`
 
   if (org.status === 'suspended') {
     return (
@@ -159,7 +160,7 @@ export function LicenseBanner({ path = '/' }) {
     return (
       <div className="license-banner warn">
         <Clock size={16} />
-        <span className="grow">Your {org.plan?.name} license ends {dayText}. Renew it to keep the workspace editable.</span>
+        <span className="grow">Your {fromServer(org.plan?.name)} license ends {dayText}. Renew it to keep the workspace editable.</span>
         <Link className="btn btn-sm" to="/billing">Renew</Link>
       </div>
     )
@@ -229,8 +230,8 @@ export function InvoiceModal({ invoiceId, onClose }) {
               <tbody>
                 <tr>
                   <td>
-                    <b>{invoice.plan_name}</b> license, {invoice.period}
-                    {invoice.addon_names?.length > 0 && <div className="small">With {invoice.addon_names.join(', ')}</div>}
+                    <b>{fromServer(invoice.plan_name)}</b> license, {fromServer(invoice.period)}
+                    {invoice.addon_names?.length > 0 && <div className="small">With {invoice.addon_names.map(fromServer).join(', ')}</div>}
                     <div className="muted small">{formatDate(invoice.period_start, true)} to {formatDate(invoice.period_end, true)}</div>
                   </td>
                   <td>{invoice.seats}</td>

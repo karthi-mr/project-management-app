@@ -1459,10 +1459,10 @@ kbd { display: inline-block; min-width: 20px; padding: 1px 5px; border-radius: 5
   .table-cards td:empty { display: none; }
   .table-cards td.c-title { justify-content: flex-start; text-align: left; }
   .table-cards td.c-actions { justify-content: flex-end; padding: 6px 0 0; }
-  .issue-cards tr { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; column-gap: 12px; row-gap: 4px; align-items: center; }
+  .issue-cards tr { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; column-gap: 8px; row-gap: 4px; align-items: center; }
   .issue-cards td.c-check { grid-column: 1; grid-row: 1 / 4; align-self: stretch; padding: 0 8px 0 0; }
   .issue-cards td.c-key { grid-column: 2; grid-row: 1; justify-content: flex-start; }
-  .issue-cards td.c-priority { grid-column: 3; grid-row: 1; justify-content: flex-start; }
+  .issue-cards td.c-priority { grid-column: 3; grid-row: 1; justify-content: flex-start; white-space: nowrap; overflow-wrap: normal; }
   .issue-cards td.c-status { grid-column: 4; grid-row: 1; }
   .issue-cards td.c-title { grid-column: 2 / 5; grid-row: 2; display: block; }
   .issue-cards td.c-title .cell-title { max-width: none; white-space: normal; }
@@ -1474,3 +1474,4 @@ kbd { display: inline-block; min-width: 20px; padding: 1px 5px; border-radius: 5
 /* In the dark the big panels are cards like any other, not blocks of colour. */
 :root[data-theme='dark'] :is(.day-hero, .hero-card) { background: var(--surface); border: 1px solid var(--border); }
 :root[data-theme='dark'] .license-banner:not(.warn, .danger) { background: var(--surface-2); }
+.show-more { width: 100%; justify-content: center; }

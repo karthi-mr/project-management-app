@@ -1,3 +1,4 @@
+import { fromServer } from '../i18n'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Plus, Repeat, Send, Trash2, X } from 'lucide-react'
@@ -5,7 +6,7 @@ import { RichEditor, RichText } from './RichText'
 import { CustomFields, TimeLog } from './IssueExtras'
 import Attachments from './Attachments'
 import { WatchButton } from './ProjectRules'
-import { api, notifyChanged } from '../api'
+import { api, apiAll, notifyChanged } from '../api'
 import { useAuth, useConfirm, useToast } from '../context'
 import { useUndoDelete } from './useUndo'
 import {
@@ -59,7 +60,7 @@ export default function IssueModal({ issueId, onClose }) {
   useEffect(() => {
     load().then((data) => {
       if (!data) return
-      api(`/issues?project_id=${data.project_id}&limit=1000`).then(setSiblings).catch(() => {})
+      apiAll(`/issues?project_id=${data.project_id}&brief=true`).then(setSiblings).catch(() => {})
       api(`/projects/${data.project_id}`)
         .then((p) => {
           setProject(p)
@@ -311,7 +312,7 @@ export default function IssueModal({ issueId, onClose }) {
                     <Avatar user={a.user} size={22} />
                     <span className="grow">
                       <span className="who">{a.user?.full_name || 'Someone'}</span>{' '}
-                      <span className="muted">{a.message}</span>
+                      <span className="muted">{fromServer(a.message)}</span>
                     </span>
                     <span className="faint small">{timeAgo(a.created_at)}</span>
                   </div>

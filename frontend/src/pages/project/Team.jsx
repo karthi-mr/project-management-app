@@ -1,3 +1,4 @@
+import { fromServer } from '../../i18n'
 import { useEffect, useState } from 'react'
 import { Activity, ShieldAlert, UserMinus, UserPlus } from 'lucide-react'
 import { api, notifyChanged, onChanged } from '../../api'
@@ -207,7 +208,7 @@ export function ActivityFeed({ projectId }) {
             <Avatar user={a.user} size={26} />
             <span className="grow">
               <span className="who">{a.user?.full_name || 'Someone'}</span>{' '}
-              <span className="muted">{a.message}</span>{' '}
+              <span className="muted">{fromServer(a.message)}</span>{' '}
               {a.issue_key && (
                 <a href="#" className="issue-key" onClick={(e) => { e.preventDefault(); openIssue(a.issue_id) }}>{a.issue_key}</a>
               )}

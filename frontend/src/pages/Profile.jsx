@@ -4,7 +4,7 @@ import { api, uploadImage } from '../api'
 import { useAuth, useTheme, useToast } from '../context'
 import { ACCENTS, Avatar, Field, PasswordRules, Spinner, formatDate, passwordValid, roleLabel } from '../ui'
 import ThemeToggle from '../components/ThemeToggle'
-import { LANGUAGES, timeZones } from '../i18n'
+import { LANGUAGES, getLanguage, timeZones } from '../i18n'
 import { MySessions } from '../components/Security'
 import { TwoFactorCard } from '../components/TwoFactor'
 import { PasswordInput } from './AuthPages'
@@ -161,11 +161,11 @@ export default function Profile() {
         <div className="card card-pad stack">
           <div>
             <h2>Language and time zone</h2>
-            <p className="muted small">The menus, sign-in pages and dates follow your language. Some screens inside projects are still in English.</p>
+            <p className="muted small">The app, its messages and dates follow your language. What people write stays as they wrote it.</p>
           </div>
           <div className="form-grid">
             <Field label="Language">
-              <select className="select" value={user.preferences?.language || 'en'} onChange={(e) => savePref({ language: e.target.value })}>
+              <select className="select" value={getLanguage()} onChange={(e) => savePref({ language: e.target.value })}>
                 {LANGUAGES.map((l) => <option key={l.key} value={l.key}>{l.label}</option>)}
               </select>
             </Field>

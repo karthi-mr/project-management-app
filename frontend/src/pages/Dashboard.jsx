@@ -1,3 +1,4 @@
+import { fromServer } from '../i18n'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -54,7 +55,7 @@ function Donut({ segments, total, label }) {
             strokeDashoffset={-offset}
             transform="rotate(-90 66 66)"
           >
-            <title>{`${s.label}: ${s.count}`}</title>
+            <title>{`${fromServer(s.label)}: ${s.count}`}</title>
           </circle>
         )
         offset += length
@@ -80,7 +81,7 @@ function AreaChart({ points }) {
     { field: 'completed', color: 'var(--accent-text)', label: 'Completed' },
   ]
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} className="area-chart" role="img" aria-label="Issues created and completed over the last 14 days">
+    <svg viewBox={`0 0 ${width} ${height}`} className="area-chart" role="img" aria-label={fromServer('Issues created and completed over the last 14 days')}>
       {[0, 0.5, 1].map((f) => (
         <g key={f}>
           <line x1={pad.l} x2={width - pad.r} y1={y(max * f)} y2={y(max * f)} className="grid" />
@@ -123,7 +124,7 @@ function SignoffQueue({ items }) {
         {items.slice(0, MAX_QUEUE).map((a) => (
           <Link key={a.id} className="queue-item" to={`/projects/${a.project_id}?tab=${QUEUE_TAB[a.target_type] || 'approvals'}`}>
             <span className="grow" style={{ minWidth: 0 }}>
-              <b className="truncate">{a.title}</b>
+              <b className="truncate">{a.kind === 'stage' ? fromServer(a.title) : a.title}</b>
               <span className="queue-meta">
                 {a.stage && <StageLine stages={a.target_type === 'milestone' ? MILESTONE_STAGES : FEATURE_STAGES} current={a.stage} />}
                 <span className="truncate">{a.project_name} · {a.requester?.full_name || 'Someone'}, {timeAgo(a.created_at)}</span>
@@ -138,10 +139,6 @@ function SignoffQueue({ items }) {
   )
 }
 const QUEUE_TAB = { feature: 'features', module: 'modules', milestone: 'milestones' }
-
-function plural(n, word) {
-  return `${n} ${word}${n === 1 ? '' : 's'}`
-}
 
 /* ───────────── Widgets ───────────── */
 
@@ -232,11 +229,11 @@ export default function Dashboard() {
       <div className="card">
         <div className="card-header"><h2>Issues by status</h2></div>
         <div className="card-body donut-wrap">
-          <Donut segments={data.by_status} total={totalIssues} label="issues" />
+          <Donut segments={data.by_status} total={totalIssues} label={fromServer('issues')} />
           <div className="grow" style={{ minWidth: 130 }}>
             {data.by_status.map((s) => (
               <div className="legend-item" key={s.key} style={{ marginBottom: 7 }}>
-                <i style={{ background: s.color }} />{s.label}<b>{s.count}</b>
+                <i style={{ background: s.color }} />{fromServer(s.label)}<b>{s.count}</b>
               </div>
             ))}
           </div>
@@ -335,7 +332,7 @@ export default function Dashboard() {
                 <Avatar user={a.user} size={26} />
                 <span className="grow">
                   <span className="who">{a.user?.full_name || 'Someone'}</span>{' '}
-                  <span className="muted">{a.message}</span>{' '}
+                  <span className="muted">{fromServer(a.message)}</span>{' '}
                   {a.issue_key && <a href="#" onClick={(e) => { e.preventDefault(); openIssue(a.issue_id) }} className="issue-key">{a.issue_key}</a>}
                   <div className="faint small">{a.project_name} · {timeAgo(a.created_at)}</div>
                 </span>
@@ -353,7 +350,7 @@ export default function Dashboard() {
         <div>
           <h1>{greeting()}, {user.full_name.split(' ')[0]}</h1>
           <p className="day-lead">
-            {stats.my_open_issues === 0 ? 'Nothing is assigned to you right now.' : <>You have <b>{plural(stats.my_open_issues, 'open issue')}</b> assigned to you.</>}
+            {stats.my_open_issues === 0 ? 'Nothing is assigned to you right now.' : <>You have <b>{stats.my_open_issues === 1 ? '1 open issue' : `${stats.my_open_issues} open issues`}</b> assigned to you.</>}
             {stats.overdue > 0 && <> <b>{stats.overdue}</b> across your projects {stats.overdue === 1 ? 'is' : 'are'} overdue.</>}
           </p>
           <div className="row row-wrap">

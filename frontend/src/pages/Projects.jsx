@@ -1,3 +1,4 @@
+import { fromServer } from '../i18n'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ChevronDown, CalendarDays, FileUp, FolderKanban, Plus, Search } from 'lucide-react'
@@ -169,7 +170,7 @@ function NewProjectModal({ onClose }) {
             >
               <select className="select" value={form.template_id} onChange={(e) => setForm((f) => ({ ...f, template_id: e.target.value }))}>
                 <option value="">Blank project</option>
-                {templates.map((t) => <option key={t.id} value={t.id}>Template: {t.name}</option>)}
+                {templates.map((t) => <option key={t.id} value={t.id}>Template: {t.builtin ? fromServer(t.name) : t.name}</option>)}
               </select>
             </Field>
           )}

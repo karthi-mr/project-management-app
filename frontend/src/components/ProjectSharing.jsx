@@ -1,3 +1,4 @@
+import { fromServer } from '../i18n'
 import { useEffect, useState } from 'react'
 import { Check, Copy, Eye, Link2, MessageSquare, Plus, ShieldCheck, ThumbsUp, Trash2, X } from 'lucide-react'
 import { api, notifyChanged } from '../api'
@@ -44,7 +45,7 @@ export function SignoffCard({ project, reload }) {
       )}
       <div className="small">
         <b>Who can sign off:</b> {owner ? owner.full_name : 'the owner'} (owner)
-        {managers.length ? `, ${managers.map((m) => m.full_name).join(', ')} (manager)` : '. Give a member the Manager role on the Team tab to add more.'}
+        {managers.length ? `, ${managers.map((m) => m.full_name).join(', ')} (${fromServer('manager')})` : '. Give a member the Manager role on the Team tab to add more.'}
       </div>
       {!hasApprovals && project.signoff_mode !== 'off' && (
         <div className="small danger-text">Your plan does not include approvals, so this rule is not enforced right now.</div>

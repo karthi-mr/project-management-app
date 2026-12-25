@@ -1,25 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CalendarDays, Flag, Pencil, Play, Plus, Target, Trash2, Zap } from 'lucide-react'
-import { api, notifyChanged, onChanged } from '../api'
+import { api, apiAll, notifyChanged, onChanged } from '../api'
 import { useConfirm, useToast } from '../context'
-import {
-  Avatar,
-  Badge,
-  Empty,
-  Field,
-  Modal,
-  PageSkeleton,
-  PriorityIcon,
-  Progress,
-  Spinner,
-  StatusBadge,
-  TypeIcon,
-  dayToDate,
-  formatDate,
-  parseDay,
-  todayDay,
-  useOpenIssue,
-} from '../ui'
+import { Avatar, Badge, dayToDate, Empty, Field, formatDate, Modal, PageSkeleton, parseDay, PriorityIcon, Progress, ShowMore, Spinner, StatusBadge, todayDay, TypeIcon, useOpenIssue, useShown } from '../ui'
 
 const STATUS_META = {
   active: { label: 'Active', color: '#22c55e' },
@@ -171,9 +154,10 @@ export default function Sprints({ project }) {
   const [editing, setEditing] = useState(null) // null | 'new' | sprint
   const [completing, setCompleting] = useState(null)
   const [selectedId, setSelectedId] = useState(null)
+  const [shown, showMore] = useShown(100)
 
   const load = () =>
-    Promise.all([api(`/projects/${project.id}/sprints`), api(`/issues?project_id=${project.id}&limit=1000`)])
+    Promise.all([api(`/projects/${project.id}/sprints`), apiAll(`/issues?project_id=${project.id}`)])
       .then(([s, i]) => {
         setSprints(s)
         setIssues(i)
@@ -291,10 +275,12 @@ export default function Sprints({ project }) {
                 ) : (
                   selectedIssues
                     .sort((a, b) => (a.status === 'done') - (b.status === 'done'))
+                    .slice(0, shown)
                     .map((i) => (
                       <IssueRow key={i.id} issue={i} action={project.can_edit && <button className="btn btn-ghost btn-sm" onClick={() => move(i, null)} title="Move back to the backlog">Remove</button>} />
                     ))
                 )}
+                <ShowMore total={selectedIssues.length} shown={shown} onMore={showMore} />
               </div>
 
               <div className="stack" style={{ gap: 16 }}>
@@ -319,9 +305,10 @@ export default function Sprints({ project }) {
                     <p className="muted small" style={{ padding: '0 20px 18px' }}>Every open issue is already in a sprint.</p>
                   ) : (
                     <div style={{ maxHeight: 420, overflowY: 'auto' }}>
-                      {backlog.map((i) => (
+                      {backlog.slice(0, shown).map((i) => (
                         <IssueRow key={i.id} issue={i} action={project.can_edit && <button className="btn btn-sm" onClick={() => move(i, selected.id)}><Plus size={13} /> Add</button>} />
                       ))}
+                      <ShowMore total={backlog.length} shown={shown} onMore={showMore} />
                     </div>
                   )}
                 </div>

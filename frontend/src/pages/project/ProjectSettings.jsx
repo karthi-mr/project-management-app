@@ -1,3 +1,4 @@
+import { fromServer } from '../../i18n'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Settings, Trash2 } from 'lucide-react'
@@ -67,7 +68,7 @@ export function TemplateCard({ project }) {
           {templates.map((t) => (
             <div className="row" key={t.id} style={{ padding: '7px 0', borderTop: '1px solid var(--border)' }}>
               <span className="grow truncate">
-                <b>{t.name}</b>{t.builtin && <span className="faint small"> · built-in</span>}
+                <b>{t.builtin ? fromServer(t.name) : t.name}</b>{t.builtin && <span className="faint small"> · built-in</span>}
                 <div className="faint small">
                   {t.summary.features} features · {t.summary.milestones} milestones · {t.summary.documents} documents · {t.summary.risks} risks · {t.summary.phase_checks} checklist items
                 </div>

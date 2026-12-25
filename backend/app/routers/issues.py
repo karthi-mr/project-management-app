@@ -7,7 +7,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from ..access import section_filter
 from ..database import get_db
@@ -16,7 +16,7 @@ from .. import automation
 from ..models import Activity, ChecklistItem, Comment, Feature, Issue, Milestone, Project, Sprint, User, utcnow
 from ..security import get_current_user
 from ..workflow import DEFAULT_STATUSES, default_status, status_keys, status_meta
-from ..serializers import activity_out, comment_out, issue_out, project_out, user_brief
+from ..serializers import activity_out, comment_out, issue_out, issue_ref, project_out, user_brief
 from .projects import can_manage, get_project, log_activity, notify, visible_projects_query
 
 
@@ -297,9 +297,12 @@ def list_issues(
     open_only: bool = False,
     q: str | None = Query(default=None, max_length=100),
     limit: int = Query(default=500, ge=1, le=1000),
+    offset: int = Query(default=0, ge=0),
+    brief: bool = False,  # only what a picker needs: id, key, title, status, due date
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    """One page of issues. Ask again with offset += limit until a page comes back short."""
     stmt = select(Issue).join(Project)
     if project_id is not None:
         get_project(db, project_id, user, section="issues")
@@ -337,7 +340,16 @@ def list_issues(
             if num.isdigit():
                 conds.append((func.upper(Project.key) == key.upper()) & (Issue.number == int(num)))
         stmt = stmt.where(or_(*conds))
-    stmt = stmt.order_by(Issue.position, Issue.id).limit(limit)
+    stmt = stmt.order_by(Issue.position, Issue.id).offset(offset).limit(limit)
+    if brief:
+        return [issue_ref(i) for i in db.scalars(stmt).all()]
+    # Fetch what issue_out reads in a few queries for the whole page, not several per issue.
+    stmt = stmt.options(
+        selectinload(Issue.checklist),
+        selectinload(Issue.comments).load_only(Comment.id),
+        selectinload(Issue.blocked_by),
+        selectinload(Issue.blocking),
+    )
     return [issue_out(i) for i in db.scalars(stmt).all()]
 
 

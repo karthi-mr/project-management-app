@@ -1,3 +1,4 @@
+import { fromServer } from '../i18n'
 import { SIGNOFF_MODES } from '../ui'
 
 /** Three cards: off, simple, strict. */
@@ -18,7 +19,7 @@ export default function SignoffModePicker({ value, onChange, disabled, strictLoc
             disabled={disabled || locked}
             title={locked ? 'Needs the Approvals Pro add-on' : undefined}
           >
-            <b>{m.label}{m.key === 'simple' ? ' (recommended)' : ''}</b>
+            <b>{m.label}{m.key === 'simple' ? ` ${fromServer('(recommended)')}` : ''}</b>
             <span>{locked ? 'Needs the Approvals Pro add-on.' : m.hint}</span>
           </button>
         )
