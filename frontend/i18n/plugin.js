@@ -12,7 +12,7 @@ import path from 'node:path'
 const LETTERS = /\p{L}{2,}/u
 const PLAIN_ATTRS = new Set('className style type key to href src role name id htmlFor rel target method d viewBox pattern autoComplete inputMode accept fill stroke transform points markerEnd translate lang section size variant kind tab as mode color field align step refX orient loading'.split(' '))
 const PLAIN_KEYS = new Set('key type icon method color className style id role kind path to href field code variant behavior block fontFamily value tab section'.split(' '))
-const PLAIN_CALLS = new Set('api apiAll fetch includes startsWith endsWith indexOf split replace replaceAll test match get set has delete append addEventListener removeEventListener querySelector querySelectorAll closest getItem setItem removeItem matchMedia createElement getContext setProperty getPropertyValue import readPref setAttribute getAttribute toLocaleString toLocaleDateString toLocaleTimeString localeCompare warn error'.split(' '))
+const PLAIN_CALLS = new Set('inContext api apiAll fetch includes startsWith endsWith indexOf split replace replaceAll test match get set has delete append addEventListener removeEventListener querySelector querySelectorAll closest getItem setItem removeItem matchMedia createElement getContext setProperty getPropertyValue import readPref setAttribute getAttribute toLocaleString toLocaleDateString toLocaleTimeString localeCompare warn error'.split(' '))
 // Single words are usually keys. These are shown when they stand inside a longer text.
 const WORDS = new Set('issue issues row rows user users day days month year session sessions feature features milestone milestones mention mentions is are today tomorrow remaining hidden shown on off'.split(' '))
 const COMPARE = new Set(['===', '!==', '==', '!=', 'in', 'instanceof'])
@@ -132,6 +132,10 @@ export default function i18nPlugin({ types: t }, { onMessage } = {}) {
           if (/node_modules|i18n\.js$|main\.jsx$/.test(file) || path.parent.comments?.slice(0, 2).some((c) => /i18n-ignore/.test(c.value))) { path.skip(); return }
           // Before React's own transforms see the tree.
           path.traverse({
+            CallExpression(p) {
+              const [text, context] = p.node.arguments
+              if (callee(p.node) === 'inContext' && t.isStringLiteral(text) && t.isStringLiteral(context)) onMessage?.(`${text.value} (${context.value})`, state.file.opts.filename)
+            },
             StringLiteral(p) {
               const s = p.node.value
               if (p.node.done || isPlain(p) || ignored(p)) return

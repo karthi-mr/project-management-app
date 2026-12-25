@@ -3,8 +3,8 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { api, onChanged } from '../api'
 import { Modal, Spinner, dayToDate, dayToISO, formatDate, parseDay, todayDay } from '../ui'
 import DeadlineList, { KIND_META, useOpenDeadline } from '../components/Deadlines'
+import { monthYear } from '../i18n'
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const MAX_PER_DAY = 3
 
@@ -68,7 +68,7 @@ export default function Calendar() {
       <div className="toolbar">
         <button className="btn btn-icon" onClick={() => move(-1)} aria-label="Previous month"><ChevronLeft size={16} /></button>
         <button className="btn btn-icon" onClick={() => move(1)} aria-label="Next month"><ChevronRight size={16} /></button>
-        <h2 style={{ minWidth: 150 }}>{MONTHS[cursor.month]} {cursor.year}</h2>
+        <h2 style={{ minWidth: 150 }}>{monthYear(cursor.year, cursor.month, 'long')}</h2>
         <button className="btn btn-sm" onClick={() => setCursor({ year: now.getFullYear(), month: now.getMonth() })}>Today</button>
         <span className="grow" />
         <span className="small muted hide-mobile">{monthItems.length} open deadline{monthItems.length === 1 ? '' : 's'} this month</span>

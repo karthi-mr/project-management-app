@@ -13,7 +13,7 @@ import {
   X,
   Zap,
 } from 'lucide-react'
-import { localeTag, withZone, fromServer } from './i18n'
+import { localeTag, withZone, fromServer, inContext } from './i18n'
 import { useConfirm } from './context'
 
 /* ───────────── Constants ───────────── */
@@ -485,7 +485,7 @@ export const RISK_LEVELS = [
 ]
 
 export const RISK_STATUSES = [
-  { key: 'open', label: 'Open', color: '#ef4444' },
+  { key: 'open', label: inContext('Open', 'status'), color: '#ef4444' },
   { key: 'mitigating', label: 'Mitigating', color: '#f59e0b' },
   { key: 'occurred', label: 'Occurred', color: '#a855f7' },
   { key: 'closed', label: 'Closed', color: '#94a3b8' },

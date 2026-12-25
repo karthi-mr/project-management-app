@@ -22,7 +22,7 @@ export function SignoffCard({ project, reload }) {
     setBusy(true)
     try {
       await api(`/projects/${project.id}`, { method: 'PATCH', body: { signoff_mode } })
-      toast(signoff_mode === 'off' ? 'Stages can now be changed freely' : `Stage sign-off is now ${signoff_mode}`)
+      toast(signoff_mode === 'off' ? 'Stages can now be changed freely' : `Stage sign-off is now ${fromServer(signoff_mode)}`)
       notifyChanged()
       reload()
     } catch (err) {

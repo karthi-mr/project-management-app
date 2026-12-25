@@ -25,7 +25,7 @@ function dayLabel(iso) {
   yesterday.setDate(today.getDate() - 1)
   if (date.toDateString() === today.toDateString()) return 'Today'
   if (date.toDateString() === yesterday.toDateString()) return 'Yesterday'
-  return date.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: date.getFullYear() === today.getFullYear() ? undefined : 'numeric' })
+  return date.toLocaleDateString(localeTag(), { weekday: 'long', day: 'numeric', month: 'long', year: date.getFullYear() === today.getFullYear() ? undefined : 'numeric' })
 }
 
 const clock = (iso) => new Date(iso).toLocaleTimeString(localeTag(), withZone({ hour: 'numeric', minute: '2-digit' }))

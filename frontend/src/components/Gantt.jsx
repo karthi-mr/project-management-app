@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Check } from 'lucide-react'
 import { dayToDate, dayToISO, formatDate, ShowMore, todayDay, useShown } from '../ui'
+import { monthYear } from '../i18n'
 
 const SIDE = 280 // width of the sticky label column
 const ROW = 40
@@ -9,7 +10,6 @@ const ZOOMS = {
   week: { label: 'Week', px: 14 },
   month: { label: 'Month', px: 5 },
 }
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 /**
  * Generic Gantt chart.
@@ -61,7 +61,7 @@ export default function Gantt({ rows: allRows, links = [], onReschedule, heading
       const y = d.getUTCFullYear()
       const m = d.getUTCMonth()
       const next = Math.min(max + 1, Date.UTC(y, m + 1, 1) / 86400000)
-      out.push({ day, span: next - day, label: `${MONTHS[m]} ${y}`, first: d.getUTCDate() === 1 })
+      out.push({ day, span: next - day, label: monthYear(y, m), first: d.getUTCDate() === 1 })
       day = next
     }
     return out

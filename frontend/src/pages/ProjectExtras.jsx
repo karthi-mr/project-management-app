@@ -1,4 +1,4 @@
-import { fromServer } from '../i18n'
+import { fromServer, inContext } from '../i18n'
 import { useEffect, useMemo, useState } from 'react'
 import { CalendarDays, Download, FileText, Pencil, Plus, Printer, ShieldAlert, Stamp, Trash2, X } from 'lucide-react'
 import { api, notifyChanged } from '../api'
@@ -585,7 +585,7 @@ export function Reports({ project, issues, features, milestones, risks }) {
         {[
           ['Completion', `${project.progress}%`, `${done.length} of ${issues.length} issues`],
           ['Open issues', open.length, `${overdue.length} overdue`],
-          ['Velocity', `${Math.round(avgVelocity * 10) / 10}/wk`, 'Average of last 4 weeks'],
+          ['Velocity', `${Math.round(avgVelocity * 10) / 10} per week`, 'Average of last 4 weeks'],
           ['Forecast', weeksLeft == null ? '—' : `${weeksLeft} wk`, weeksLeft == null ? 'Not enough history' : 'To clear open issues'],
           ['Time', hours(spent), estimate ? `of ${hours(estimate)} estimated` : 'No estimates'],
           ['Features released', `${features.filter((f) => f.stage === 'released').length}/${features.length}`, `${milestones.filter((m) => m.status === 'closed').length}/${milestones.length} milestones closed`],
@@ -646,7 +646,7 @@ export function Reports({ project, issues, features, milestones, risks }) {
         <div className="card table-wrap">
           <div className="card-header" style={{ paddingBottom: 8 }}><h2>By person</h2></div>
           <table className="table">
-            <thead><tr><th>Person</th><th>Open</th><th>Done</th><th>Overdue</th><th>Estimate</th><th>Spent</th></tr></thead>
+            <thead><tr><th>Person</th><th>{inContext('Open', 'status')}</th><th>Done</th><th>Overdue</th><th>Estimate</th><th>Spent</th></tr></thead>
             <tbody>
               {people.map((p) => (
                 <tr key={p.member?.id ?? 'none'}>

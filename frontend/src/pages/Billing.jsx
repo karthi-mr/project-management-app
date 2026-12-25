@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Building2, Copy, CreditCard, Download, FileText, FolderKanban, ImagePlus, Info, KeyRound, Pencil, Trash2, Users } from 'lucide-react'
 import { api, getToken, uploadImage } from '../api'
-import { timeZones, fromServer } from '../i18n'
+import { timeZones, fromServer, inContext } from '../i18n'
 import { ACCENTS } from '../ui'
 import { useAuth, useConfirm, useToast } from '../context'
 import { Empty, Field, Modal, PageSkeleton, Progress, Spinner, formatDate, timeAgo } from '../ui'
@@ -464,7 +464,7 @@ export default function Billing() {
           {requests.length === 0 ? <Empty icon={CreditCard} title="No requests yet">Choose a plan above to request a license.</Empty> : (
             <div className="table-wrap">
               <table className="table">
-                <thead><tr><th>Plan</th><th>Amount</th><th>Status</th><th>Sent</th></tr></thead>
+                <thead><tr><th>{inContext('Plan', 'billing')}</th><th>Amount</th><th>Status</th><th>Sent</th></tr></thead>
                 <tbody>
                   {requests.map((r) => (
                     <tr key={r.id}>
@@ -484,7 +484,7 @@ export default function Billing() {
           {invoices.length === 0 ? <Empty icon={FileText} title="No invoices yet">An invoice appears here each time a license is activated.</Empty> : (
             <div className="table-wrap">
               <table className="table">
-                <thead><tr><th>Number</th><th>Plan</th><th>Amount</th><th>Issued</th></tr></thead>
+                <thead><tr><th>Number</th><th>{inContext('Plan', 'billing')}</th><th>Amount</th><th>Issued</th></tr></thead>
                 <tbody>
                   {invoices.map((i) => (
                     <tr key={i.id} className="clickable" onClick={() => setInvoiceId(i.id)}>

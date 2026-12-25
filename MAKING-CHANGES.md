@@ -109,15 +109,15 @@ Where things are:
 | A screen or page | `frontend/src/pages/` (for example `Billing.jsx`, `Chat.jsx`) |
 | Parts used on many screens | `frontend/src/components/` |
 | Colours, spacing, layout | `frontend/src/styles.css` |
-| Hindi and Tamil text | `frontend/src/locales/hi.json` and `ta.json` (see the note below) |
+| Translations | `frontend/src/locales/` – `hi.json`, `de.json`, `zh.json`, `ja.json` (see the note below) |
 | What the server does for a request | `backend/app/routers/` (for example `issues.py`, `billing.py`) |
 | Sign-off rules | `backend/app/signoff.py` |
 | Plans, add-ons, licences | `backend/app/saas.py` |
 | Database tables and columns | `backend/app/models.py` |
 
 **New text on a screen:** write it in plain English as usual; the build finds it by itself. Then, in the
-`frontend` folder, run `npm run i18n`. It lists every text that has no Hindi or Tamil yet. Add each one to
-the `"ui"` part of `hi.json` and `ta.json`, with the English text as the key. Text sent by the server goes in
+`frontend` folder, run `npm run i18n`. It lists every text that is missing in a language. Add each one
+to the `"ui"` part of that language's file, with the English text as the key. Text sent by the server goes in
 the `"server"` part. A text without a translation shows in English, and the GitHub checks fail until it is added.
 
 **Adding a column to an existing table?** Add it in `backend/app/models.py` **and** in the

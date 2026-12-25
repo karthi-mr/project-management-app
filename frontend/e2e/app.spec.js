@@ -539,23 +539,31 @@ test('choosing a language translates every screen, and leaves what people wrote 
 
   await signInAs(page, ws.token)
   await page.goto('/profile')
-  const picker = page.locator('select', { has: page.locator('option[value="ta"]') })
-  await expect(picker.locator('option')).toHaveText(['English', 'हिन्दी', 'தமிழ்'])
-  await picker.selectOption('ta')
-  await expect(page.getByRole('heading', { name: 'மொழியும் நேர மண்டலமும்' })).toBeVisible()
+  const picker = page.locator('select', { has: page.locator('option[value="de"]') })
+  await expect(picker.locator('option')).toHaveText(['English', 'हिन्दी', 'Deutsch', '简体中文', '日本語'])
+  await picker.selectOption('de')
+  await expect(page.getByRole('heading', { name: 'Sprache und Zeitzone' })).toBeVisible()
 
   // Screens inside a project, default statuses and activity from the server are translated. Names and titles are not.
   await page.goto(`/projects/${project.id}?tab=board`)
-  await expect(page.locator('.kcol-header').first()).toContainText('நிலுவை')
+  await expect(page.locator('.kcol-header').first()).toContainText('Backlog')
+  await expect(page.locator('.kcol-header').nth(1)).toContainText('Zu erledigen')
   await expect(page.getByRole('heading', { name: 'Overdue settings' })).toBeVisible()
   await expect(page.getByText('Save changes')).toBeVisible()
   await page.goto(`/projects/${project.id}?tab=activity`)
-  await expect(page.getByText('பணி “Save changes” ஐ உருவாக்கினார்')).toBeVisible()
+  await expect(page.getByText('hat Aufgabe „Save changes“ erstellt')).toBeVisible()
 
   await page.goto('/profile')
-  await picker.selectOption('hi')
-  await expect(page.getByRole('heading', { name: 'भाषा और समय क्षेत्र' })).toBeVisible()
+  for (const [language, heading] of [['zh', '语言和时区'], ['ja', '言語とタイムゾーン'], ['hi', 'भाषा और समय क्षेत्र']]) {
+    await picker.selectOption(language)
+    await expect(page.getByRole('heading', { name: heading })).toBeVisible()
+  }
   await picker.selectOption('en')
+  await expect(page.getByRole('heading', { name: 'Language and time zone' })).toBeVisible()
+
+  // Someone who had chosen a language that is no longer offered sees English.
+  await page.evaluate(() => localStorage.setItem('pm_lang', 'ta'))
+  await page.reload()
   await expect(page.getByRole('heading', { name: 'Language and time zone' })).toBeVisible()
   errors.check()
 })
