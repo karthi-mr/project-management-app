@@ -682,7 +682,7 @@ export function Approvals({ project }) {
   const decided = rows.filter((a) => a.status !== 'pending')
 
   const row = (a) => (
-    <div className="list-row" key={a.id} style={{ cursor: 'default', alignItems: 'flex-start' }}>
+    <div className="list-row approval-row" key={a.id} style={{ cursor: 'default', alignItems: 'flex-start' }}>
       <Avatar user={a.requester} size={30} />
       <span className="grow" style={{ minWidth: 0 }}>
         <div className="row row-wrap" style={{ gap: 8 }}>
@@ -730,7 +730,7 @@ export function Approvals({ project }) {
       {decided.length > 0 && section('Decided', decided.slice(0, 50), '')}
       {asking && <RequestApprovalModal project={project} kind="general" onClose={() => setAsking(false)} onDone={load} />}
       {deciding && (
-        <Modal title={`${deciding.decision === 'approved' ? 'Approve' : 'Reject'}: ${deciding.approval.title}`} onClose={() => setDeciding(null)} size="sm">
+        <Modal title={`${deciding.decision === 'approved' ? 'Approve' : 'Reject'}: ${deciding.approval.kind === 'stage' ? fromServer(deciding.approval.title) : deciding.approval.title}`} onClose={() => setDeciding(null)} size="sm">
           <div className="modal-body">
             <Field label="Comment (optional)"><textarea className="textarea" style={{ minHeight: 80 }} value={note} onChange={(e) => setNote(e.target.value)} autoFocus placeholder={deciding.decision === 'approved' ? 'Looks good.' : 'What needs to change?'} /></Field>
           </div>

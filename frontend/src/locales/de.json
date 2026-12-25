@@ -2337,7 +2337,7 @@
   "{0} (owner){1}": "{0} (Inhaber){1}",
   "{0} accent": "Akzentfarbe {0}",
   "{0} active {1} in the last 12 hours": "{0} aktive {1} in den letzten 12 Stunden",
-  "{0} asked {1}": "{0} hat gefragt: {1}",
+  "{0} asked {1}": "{0} hat angefragt bei: {1}",
   "{0} blocked": "{0} blockiert",
   "{0} by stage": "{0} nach Stufe",
   "{0} checklist items": "{0} Checklisteneinträge",

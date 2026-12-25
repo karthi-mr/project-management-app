@@ -540,7 +540,7 @@ test('choosing a language translates every screen, and leaves what people wrote 
   await signInAs(page, ws.token)
   await page.goto('/profile')
   const picker = page.locator('select', { has: page.locator('option[value="de"]') })
-  await expect(picker.locator('option')).toHaveText(['English', 'हिन्दी', 'Deutsch', '简体中文', '日本語'])
+  await expect(picker.locator('option')).toHaveText(['English', 'हिन्दी', 'Deutsch', 'Español', 'Français', 'Português (Brasil)', '简体中文', '日本語'])
   await picker.selectOption('de')
   await expect(page.getByRole('heading', { name: 'Sprache und Zeitzone' })).toBeVisible()
 
@@ -554,7 +554,7 @@ test('choosing a language translates every screen, and leaves what people wrote 
   await expect(page.getByText('hat Aufgabe „Save changes“ erstellt')).toBeVisible()
 
   await page.goto('/profile')
-  for (const [language, heading] of [['zh', '语言和时区'], ['ja', '言語とタイムゾーン'], ['hi', 'भाषा और समय क्षेत्र']]) {
+  for (const [language, heading] of [['es', 'Idioma y zona horaria'], ['fr', 'Langue et fuseau horaire'], ['pt', 'Idioma e fuso horário'], ['zh', '语言和时区'], ['ja', '言語とタイムゾーン'], ['hi', 'भाषा और समय क्षेत्र']]) {
     await picker.selectOption(language)
     await expect(page.getByRole('heading', { name: heading })).toBeVisible()
   }

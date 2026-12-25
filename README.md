@@ -408,8 +408,8 @@ that includes approvals.
 - **Branding:** Billing → Edit sets a workspace logo, colour, time zone and a branded sign-in page at
   `/w/<name>`. Real subdomains such as `acme.yourproduct.com` need a wildcard DNS record and a reverse
   proxy that redirects `acme.yourproduct.com` to `/w/acme`.
-- **Language and time zone:** Profile → Language and time zone (English, Hindi, German,
-  Simplified Chinese, Japanese). Every screen is
+- **Language and time zone:** Profile → Language and time zone (English, Hindi, German, Spanish,
+  French, Brazilian Portuguese, Simplified Chinese, Japanese). Every screen is
   translated except the platform owner's console and the assistant's answers. Names, titles and
   messages people type are never translated. See MAKING-CHANGES.md for adding text.
 - **Owner console:** Analytics (sign-ups, trial conversion, trials going cold), Coupons, a standing

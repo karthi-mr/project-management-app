@@ -109,7 +109,7 @@ Where things are:
 | A screen or page | `frontend/src/pages/` (for example `Billing.jsx`, `Chat.jsx`) |
 | Parts used on many screens | `frontend/src/components/` |
 | Colours, spacing, layout | `frontend/src/styles.css` |
-| Translations | `frontend/src/locales/` – `hi.json`, `de.json`, `zh.json`, `ja.json` (see the note below) |
+| Translations | `frontend/src/locales/` – `hi.json`, `de.json`, `es.json`, `fr.json`, `pt.json`, `zh.json`, `ja.json` (see the note below) |
 | What the server does for a request | `backend/app/routers/` (for example `issues.py`, `billing.py`) |
 | Sign-off rules | `backend/app/signoff.py` |
 | Plans, add-ons, licences | `backend/app/saas.py` |
