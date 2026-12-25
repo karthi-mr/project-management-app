@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Bot, Check, ChevronRight, Send, Sparkles, Trash2, X } from 'lucide-react'
+import { Check, ChevronRight, Send, Sparkles, Trash2, X } from 'lucide-react'
 import { api, notifyChanged } from '../api'
 import { Field, PRIORITIES, Spinner, TYPES, useOpenIssue } from '../ui'
 
@@ -164,9 +164,9 @@ export default function Assistant() {
   const [busy, setBusy] = useState(false)
   const scroller = useRef(null)
   const input = useRef(null)
-  const location = useLocation()
   const navigate = useNavigate()
   const openIssue = useOpenIssue()
+  const location = useLocation()
   const projectId = Number(location.pathname.match(/^\/projects\/(\d+)/)?.[1]) || null
 
   useEffect(() => save(messages), [messages])
@@ -182,8 +182,13 @@ export default function Assistant() {
       setOpen(true)
       askRef.current?.(e.detail?.text || '')
     }
+    const onToggle = () => setOpen((o) => !o)
+    window.addEventListener('pm:assistant-toggle', onToggle)
     window.addEventListener('pm:assistant-ask', onAsk)
-    return () => window.removeEventListener('pm:assistant-ask', onAsk)
+    return () => {
+      window.removeEventListener('pm:assistant-ask', onAsk)
+      window.removeEventListener('pm:assistant-toggle', onToggle)
+    }
   }, [])
   useEffect(() => {
     // Ctrl/⌘ + J opens and closes the assistant.
@@ -234,11 +239,6 @@ export default function Assistant() {
 
   return (
     <>
-      {!open && (
-        <button type="button" className={`assistant-fab ${location.pathname.startsWith('/chat') ? 'raised' : ''}`} onClick={() => setOpen(true)} aria-label="Open the assistant" title="Assistant (Ctrl+J)">
-          <Bot size={22} />
-        </button>
-      )}
       {open && (
         <section className="assistant" role="dialog" aria-label="Assistant">
           <header className="assistant-head">

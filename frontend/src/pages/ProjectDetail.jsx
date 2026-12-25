@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { Boxes, FlaskConical, Activity, BarChart3, CalendarDays, ChevronLeft, Columns3, FileText, Flag, GanttChart, Layers, LayoutDashboard, List, Plus, Rocket, Search, Settings, ShieldAlert, Stamp, Users, Zap } from 'lucide-react'
+import { Pin, PinOff, Boxes, FlaskConical, Activity, BarChart3, CalendarDays, ChevronLeft, Columns3, FileText, Flag, GanttChart, Layers, LayoutDashboard, List, Plus, Rocket, Search, Settings, ShieldAlert, Stamp, Users, Zap } from 'lucide-react'
 import { api, notifyChanged, onChanged } from '../api'
 import { useAuth, useToast } from '../context'
 import { useUndoDelete } from '../components/useUndo'
@@ -72,7 +72,7 @@ function tabsFor(project, modules = {}) {
 /* ───────────── Filters ───────────── */
 
 export default function ProjectDetail() {
-  const { user } = useAuth()
+  const { user, setUser } = useAuth()
   const { projectId } = useParams()
   const [params, setParams] = useSearchParams()
   const toast = useToast()
@@ -94,7 +94,21 @@ export default function ProjectDetail() {
   const tabs = tabsFor(project, user?.org?.modules)
   const tab = tabs.some((t) => t.key === params.get('tab')) ? params.get('tab') : 'overview'
   const groups = TAB_GROUPS.map((g) => ({ ...g, tabs: g.tabs.map((k) => tabs.find((t) => t.key === k)).filter(Boolean) })).filter((g) => g.tabs.length)
-  const activeGroup = groups.find((g) => g.tabs.some((t) => t.key === tab)) || groups[0]
+  // Pinned tabs are personal and apply to every project; they come first, as a group of their own.
+  const pinned = user?.preferences?.pinned_tabs || []
+  const pinnedTabs = pinned.map((k) => tabs.find((t) => t.key === k)).filter(Boolean)
+  if (pinnedTabs.length) groups.unshift({ key: 'pinned', label: 'Pinned', tabs: pinnedTabs })
+  const [chosenGroup, setChosenGroup] = useState(null)
+  const holdsTab = (g) => g.tabs.some((t) => t.key === tab)
+  const activeGroup = groups.find((g) => g.key === chosenGroup && holdsTab(g)) || groups.find(holdsTab) || groups[0]
+  const togglePin = async () => {
+    const next = pinned.includes(tab) ? pinned.filter((k) => k !== tab) : [...pinned, tab]
+    try {
+      setUser(await api('/auth/preferences', { method: 'PUT', body: { preferences: { ...(user.preferences || {}), pinned_tabs: next } } }))
+    } catch (err) {
+      toast(err.message, 'error')
+    }
+  }
   const setTab = (key) =>
     setParams((prev) => {
       const next = new URLSearchParams(prev)
@@ -174,6 +188,7 @@ export default function ProjectDetail() {
     )
   }
   if (!project) return <PageSkeleton variant="project" />
+  const currentTab = tabs.find((t) => t.key === tab)
   const highRisks = risks.filter((r) => r.severity === 'high' && r.status !== 'closed').length
 
   return (
@@ -219,13 +234,18 @@ export default function ProjectDetail() {
             role="tab"
             aria-selected={g.key === activeGroup.key}
             className={`tab-group ${g.key === activeGroup.key ? 'active' : ''}`}
-            onClick={() => setTab(g.key === activeGroup.key ? tab : g.tabs[0].key)}
+            onClick={() => {
+              setChosenGroup(g.key)
+              if (!holdsTab(g)) setTab(g.tabs[0].key)
+            }}
+            aria-label={g.key === 'pinned' ? 'Pinned' : undefined}
           >
-            {g.label}
+            {g.key === 'pinned' ? <><Pin size={14} /> <span className="hide-mobile">Pinned</span></> : g.label}
             {g.tabs.some((t) => t.key === 'risks') && highRisks > 0 && <span className="pill">{highRisks}</span>}
           </button>
         ))}
       </div>
+      <div className="tab-row">
       <div className="tabs" role="tablist" aria-label={`${activeGroup.label} sections`}>
         {activeGroup.tabs.map(({ key, label, icon: Icon }) => (
           <button key={key} role="tab" aria-selected={tab === key} className={`tab ${tab === key ? 'active' : ''}`} onClick={() => setTab(key)}>
@@ -238,6 +258,10 @@ export default function ProjectDetail() {
             {key === 'members' && <span className="pill">{project.members.length}</span>}
           </button>
         ))}
+      </div>
+      <button type="button" className={`btn btn-icon btn-ghost btn-sm pin-tab ${pinned.includes(tab) ? 'on' : ''}`} onClick={togglePin} aria-pressed={pinned.includes(tab)} aria-label={`${pinned.includes(tab) ? 'Unpin' : 'Pin'} ${currentTab.label}`} title={pinned.includes(tab) ? `Unpin ${currentTab.label}` : `Pin ${currentTab.label} for quick access in every project`}>
+        {pinned.includes(tab) ? <PinOff size={16} /> : <Pin size={16} />}
+      </button>
       </div>
       </div>
 

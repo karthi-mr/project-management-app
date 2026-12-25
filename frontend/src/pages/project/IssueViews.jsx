@@ -268,6 +268,9 @@ export const ORDER = {
   priority: PRIORITIES.map((p) => p.key),
 }
 
+// Phones show cards, which have no column headings to sort by.
+const CARD_SORTS = [['key:desc', 'Newest first'], ['key:asc', 'Oldest first'], ['due:asc', 'Due soonest'], ['priority:asc', 'By priority'], ['status:asc', 'By status'], ['assignee:asc', 'By assignee'], ['title:asc', 'By title'], ['updated:desc', 'Recently updated']]
+
 export function IssueTable({ issues, showProject = false, bulk }) {
   const openIssue = useOpenIssue()
   const toast = useToast()
@@ -373,8 +376,19 @@ export function IssueTable({ issues, showProject = false, bulk }) {
         <button className="btn btn-sm btn-ghost" disabled={working} onClick={() => setSelected(new Set())}>Cancel</button>
       </div>
     )}
-    <div className="card table-wrap">
-      <table className="table">
+    <div className="card-sort">
+      {bulk && (
+        <label className="row small">
+          <input type="checkbox" checked={sorted.length > 0 && chosen.length === sorted.length} onChange={toggleAll} /> Select all
+        </label>
+      )}
+      <select className="select" value={`${sort.field}:${sort.dir}`} onChange={(e) => { const [field, dir] = e.target.value.split(':'); setSort({ field, dir }) }} aria-label="Sort issues">
+        {CARD_SORTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        {!CARD_SORTS.some(([value]) => value === `${sort.field}:${sort.dir}`) && <option value={`${sort.field}:${sort.dir}`}>Custom order</option>}
+      </select>
+    </div>
+    <div className="card table-wrap cards-wrap">
+      <table className="table table-cards issue-cards">
         <thead>
           <tr>
             {bulk && (
@@ -395,37 +409,37 @@ export function IssueTable({ issues, showProject = false, bulk }) {
           {sorted.map((i) => (
             <tr key={i.id} className="clickable" onClick={() => openIssue(i.id)}>
               {bulk && (
-                <td onClick={(e) => e.stopPropagation()}>
+                <td className="c-check" onClick={(e) => e.stopPropagation()}>
                   <input type="checkbox" checked={selected.has(i.id)} onChange={() => toggle(i.id)} aria-label={`Select ${i.key}`} />
                 </td>
               )}
-              <td>
+              <td className="c-key">
                 <span className="row" style={{ gap: 8 }}>
                   <TypeIcon type={i.type} />
                   <span className="issue-key">{i.key}</span>
                 </span>
               </td>
-              <td>
+              <td className="c-title">
                 <div className="cell-title truncate">{i.title}</div>
                 {showProject && <div className="faint small">{i.project_name}</div>}
               </td>
-              <td><StatusBadge issue={i} /></td>
-              <td><PriorityIcon priority={i.priority} label /></td>
-              <td>
+              <td className="c-status"><StatusBadge issue={i} /></td>
+              <td className="c-priority"><PriorityIcon priority={i.priority} label /></td>
+              <td className="c-person">
                 {i.assignee ? (
                   <span className="row" style={{ gap: 8 }}><Avatar user={i.assignee} size={22} /> {i.assignee.full_name}</span>
                 ) : (
                   <span className="faint">Unassigned</span>
                 )}
               </td>
-              <td>
+              <td className="c-due">
                 {i.due_date ? (
                   <span className={`due ${isOverdue(i.due_date, i.status === 'done') ? 'overdue' : ''}`}>{formatDate(i.due_date)}</span>
                 ) : (
                   <span className="faint">—</span>
                 )}
               </td>
-              <td className="muted small">{timeAgo(i.updated_at)}</td>
+              <td className="c-updated muted small">{timeAgo(i.updated_at)}</td>
             </tr>
           ))}
         </tbody>

@@ -70,6 +70,8 @@ Other people on your network can reach the app at `http://<this-computer's-addre
 - Create an issue from any page with the **Create** button or the `C` key; the top search finds projects
   and issues.
 - Dialogs fill 80% of the page (a full-width sheet on phones) and ask before discarding unsaved typing.
+- Pin the project tabs you use most; they come first in every project (saved per person).
+- On phones, the issue, user and audit tables turn into cards.
 - Appearance settings on the Profile page: light / dark / system theme, an accent colour and a
   comfortable or compact density. These are remembered per browser.
 - Collapsible sidebar (the button at the bottom, or press `[`), loading skeletons and illustrated
@@ -602,7 +604,7 @@ breaks the cost down by feature; timesheets and workload include this time.
 
 ## Assistant
 
-A free chat helper (the round button at the bottom right, or **Ctrl+J**). It uses no AI service:
+A free chat helper (the robot button in the top bar, or **Ctrl+J**). It uses no AI service:
 it understands a fixed set of everyday phrases and answers from the workspace's own data, so nothing
 leaves Trackly and it costs nothing to run. Type **help** to see everything it understands.
 

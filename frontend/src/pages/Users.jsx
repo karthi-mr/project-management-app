@@ -352,14 +352,14 @@ export default function Users() {
             </div>
           </div>
           <div className="card table-wrap">
-            <table className="table">
+            <table className="table table-cards user-cards">
               <thead>
                 <tr><th>User</th><th>Email</th><th>Role</th><th>Status</th><th>Last sign-in</th><th /></tr>
               </thead>
               <tbody>
                 {shown.map((u) => (
                   <tr key={u.id}>
-                    <td>
+                    <td className="c-title">
                       <span className="row">
                         <Avatar user={u} size={32} />
                         <span>
@@ -368,20 +368,20 @@ export default function Users() {
                         </span>
                       </span>
                     </td>
-                    <td className="muted">{u.email}</td>
-                    <td>
+                    <td className="muted" data-label="Email">{u.email}</td>
+                    <td data-label="Role">
                       {u.role === 'admin' ? (
                         <span className="icon-label" style={{ color: 'var(--accent-text)' }}><ShieldCheck size={15} /> <span>Administrator</span></span>
                       ) : u.role === 'manager' ? 'Manager' : 'Member'}
                     </td>
-                    <td>
+                    <td data-label="Status">
                       {!u.is_active ? <Badge color="#94a3b8">Disabled</Badge>
                         : u.must_change_password ? <Badge color="#f59e0b">Temporary password</Badge>
                         : u.two_factor_enabled ? <Badge color="#22c55e"><ShieldCheck size={11} style={{ verticalAlign: -1 }} /> Active · 2FA</Badge>
                         : <Badge color="#22c55e">Active</Badge>}
                     </td>
-                    <td className="muted small">{timeAgo(u.last_login)}</td>
-                    <td>
+                    <td className="muted small" data-label="Last sign-in">{timeAgo(u.last_login)}</td>
+                    <td className="c-actions">
                       <span className="row" style={{ gap: 2, justifyContent: 'flex-end' }}>
                         <button className="btn btn-ghost btn-sm btn-icon" title="Edit" aria-label={`Edit ${u.full_name}`} onClick={() => setEditing(u)}><Pencil size={14} /></button>
                         {u.id !== me.id && (
@@ -458,16 +458,16 @@ export default function Users() {
           </div>
           {!auditRows ? <Spinner page /> : (
             <div className="card table-wrap">
-              <table className="table">
+              <table className="table table-cards audit-cards">
                 <thead><tr><th>When</th><th>User</th><th>Action</th><th>Detail</th><th>IP address</th></tr></thead>
                 <tbody>
                   {auditRows.map((a) => (
                     <tr key={a.id}>
                       <td className="muted small" style={{ whiteSpace: 'nowrap' }} title={a.created_at}>{formatDateTime(a.created_at)}</td>
-                      <td><b>{a.actor || '—'}</b></td>
-                      <td><Badge color={a.action.includes('failed') || a.action.includes('deleted') ? '#ef4444' : a.action.startsWith('password') ? '#f59e0b' : '#6366f1'} dot={false}>{a.action}</Badge></td>
-                      <td className="muted">{a.detail}</td>
-                      <td className="mono muted">{a.ip}</td>
+                      <td data-label="User"><b>{a.actor || '—'}</b></td>
+                      <td data-label="Action"><Badge color={a.action.includes('failed') || a.action.includes('deleted') ? '#ef4444' : a.action.startsWith('password') ? '#f59e0b' : '#6366f1'} dot={false}>{a.action}</Badge></td>
+                      <td className="muted" data-label="Detail">{a.detail}</td>
+                      <td className="mono muted" data-label="IP address">{a.ip}</td>
                     </tr>
                   ))}
                 </tbody>

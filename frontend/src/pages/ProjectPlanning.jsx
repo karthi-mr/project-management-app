@@ -155,6 +155,34 @@ export function Overview({ project, issues, milestones, modules = [], features, 
   const openMilestones = milestones.filter((m) => m.status === 'open')
   const waiting = [...features, ...modules, ...milestones].filter((x) => x.signoff).length
 
+  const healthCard = (
+      <div className="card card-pad row row-wrap" style={{ gap: 22 }}>
+        <div className="ring" style={{ '--p': project.progress, '--c': project.color }}>
+          <b>{project.progress}%</b>
+        </div>
+        <div className="grow" style={{ minWidth: 240 }}>
+          <div className="row row-wrap" style={{ marginBottom: 4 }}>
+            <h2>Project health</h2>
+            <Badge color={h.color}>{h.label}</Badge>
+          </div>
+          <p className="muted">{h.text}{highRisks.length > 0 && <> <a href="#" onClick={(e) => { e.preventDefault(); setTab('risks') }}>{highRisks.length} high risk{highRisks.length === 1 ? '' : 's'} open.</a></>}</p>
+          {project.description && <p style={{ marginTop: 8, whiteSpace: 'pre-wrap' }}>{project.description}</p>}
+          {elapsed != null && (
+            <div className="grid grid-2" style={{ marginTop: 14, gap: 18 }}>
+              <div>
+                <div className="row between small muted" style={{ marginBottom: 5 }}><span>Time elapsed</span><b>{elapsed}%</b></div>
+                <Progress value={elapsed} color="var(--text-3)" />
+              </div>
+              <div>
+                <div className="row between small muted" style={{ marginBottom: 5 }}><span>Work completed</span><b>{project.progress}%</b></div>
+                <Progress value={project.progress} color={project.color} />
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+  )
+
   return (
     <div className="stack" style={{ gap: 16 }}>
       {project.signoff_gated ? (
@@ -211,6 +239,8 @@ export function Overview({ project, issues, milestones, modules = [], features, 
       {project.can_manage && hasBudgets && <BudgetCard project={project} reload={reload} />}
 
       <div className="grid grid-2">
+        {/* With stage sign-off on, the Lifecycle card above already shows the feature stages. */}
+        {project.signoff_gated ? healthCard : (
         <div className="card">
           <div className="card-header">
             <h2>Features</h2>
@@ -236,6 +266,7 @@ export function Overview({ project, issues, milestones, modules = [], features, 
             )}
           </div>
         </div>
+        )}
         <div className="card">
           <div className="card-header">
             <h2>Deployment</h2>
@@ -262,31 +293,7 @@ export function Overview({ project, issues, milestones, modules = [], features, 
         </div>
       </div>
 
-      <div className="card card-pad row row-wrap" style={{ gap: 22 }}>
-        <div className="ring" style={{ '--p': project.progress, '--c': project.color }}>
-          <b>{project.progress}%</b>
-        </div>
-        <div className="grow" style={{ minWidth: 240 }}>
-          <div className="row row-wrap" style={{ marginBottom: 4 }}>
-            <h2>Project health</h2>
-            <Badge color={h.color}>{h.label}</Badge>
-          </div>
-          <p className="muted">{h.text}{highRisks.length > 0 && <> <a href="#" onClick={(e) => { e.preventDefault(); setTab('risks') }}>{highRisks.length} high risk{highRisks.length === 1 ? '' : 's'} open.</a></>}</p>
-          {project.description && <p style={{ marginTop: 8, whiteSpace: 'pre-wrap' }}>{project.description}</p>}
-          {elapsed != null && (
-            <div className="grid grid-2" style={{ marginTop: 14, gap: 18 }}>
-              <div>
-                <div className="row between small muted" style={{ marginBottom: 5 }}><span>Time elapsed</span><b>{elapsed}%</b></div>
-                <Progress value={elapsed} color="var(--text-3)" />
-              </div>
-              <div>
-                <div className="row between small muted" style={{ marginBottom: 5 }}><span>Work completed</span><b>{project.progress}%</b></div>
-                <Progress value={project.progress} color={project.color} />
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
+      {!project.signoff_gated && healthCard}
 
       <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))' }}>
         <div className="card stat">

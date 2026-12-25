@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { CalendarDays, FileUp, FolderKanban, Plus, Search } from 'lucide-react'
+import { ChevronDown, CalendarDays, FileUp, FolderKanban, Plus, Search } from 'lucide-react'
 import { api, notifyChanged, onChanged } from '../api'
 import { useAuth, useToast } from '../context'
 import {
@@ -79,6 +79,7 @@ function NewProjectModal({ onClose }) {
   const navigate = useNavigate()
   const [users, setUsers] = useState([])
   const [templates, setTemplates] = useState([])
+  const [more, setMore] = useState(false)
   const [keyTouched, setKeyTouched] = useState(false)
   const [form, setForm] = useState({
     name: '', key: '', description: '', status: 'active', phase: 'planning', color: PROJECT_COLORS[0],
@@ -154,6 +155,8 @@ function NewProjectModal({ onClose }) {
               />
             </Field>
           </div>
+          </div>
+          <div className="form-col">
           {templates.length > 0 && (
             <Field
               label="Start from"
@@ -170,6 +173,15 @@ function NewProjectModal({ onClose }) {
               </select>
             </Field>
           )}
+          </div>
+          </div>
+          <button type="button" className="more-options" aria-expanded={more} onClick={() => setMore((v) => !v)}>
+            <ChevronDown size={16} />
+            <span><b>More options</b> <span className="muted small">Description, dates, colour, sign-off and team. You can set all of these later.</span></span>
+          </button>
+          {more && (
+          <div className="form-split">
+          <div className="form-col">
           <ProjectFormFields form={form} setForm={setForm} />
           </div>
           <div className="form-col">
@@ -192,6 +204,7 @@ function NewProjectModal({ onClose }) {
           )}
           </div>
           </div>
+          )}
         </div>
         <div className="modal-footer">
           <button type="button" className="btn" onClick={onClose}>Cancel</button>

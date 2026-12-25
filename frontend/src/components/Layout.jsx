@@ -21,6 +21,7 @@ import {
   LayoutDashboard,
   ListChecks,
   LogOut,
+  Bot,
   Menu,
   Plus,
   MessagesSquare,
@@ -384,6 +385,9 @@ export default function Layout() {
           <span className="grow" />
           {!readOnly && <button className="btn btn-primary top-create" onClick={startIssue} title="Create an issue (C)" aria-label="Create issue"><Plus size={16} /> <span className="hide-mobile">Create</span></button>}
           <span className="hide-mobile"><ThemeToggle /></span>
+          {mod.assistant !== false && (
+            <button type="button" className="btn btn-icon btn-ghost" onClick={() => window.dispatchEvent(new Event('pm:assistant-toggle'))} aria-label="Open the assistant" title="Assistant (Ctrl+J)"><Bot size={18} /></button>
+          )}
           <NotificationBell />
         </header>
         <LicenseBanner path={location.pathname} />
