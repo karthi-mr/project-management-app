@@ -337,7 +337,7 @@ export function Features({ project, features, onOpen, onCreate }) {
         <button className="btn btn-primary" onClick={onCreate}><Plus size={16} /> New feature</button>
       </div>
       <div className="pipeline" style={{ marginBottom: 10 }}>
-        <button className={`pipe ${stage === '' ? 'active' : ''}`} style={{ '--c': project.color }} onClick={() => setStage('')}>
+        <button className={`pipe ${stage === '' ? 'active' : ''}`} style={{ '--c': 'var(--accent)' }} onClick={() => setStage('')}>
           All <b>{matched.length}</b>
         </button>
         {FEATURE_STAGES.map((s) => {

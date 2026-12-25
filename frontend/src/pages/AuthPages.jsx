@@ -9,6 +9,40 @@ import { useT } from '../i18n'
 import { CodeInput, TwoFactorSetup } from '../components/TwoFactor'
 import { rememberedWorkspace } from '../workspaceId'
 
+const TRACK = [
+  ['Proposed', 'done', 'Signed off'],
+  ['Planned', 'done', 'Signed off'],
+  ['Design', 'done', 'Signed off'],
+  ['Development', 'now', 'Waiting for sign-off'],
+  ['Testing', '', ''],
+  ['Deployment', '', ''],
+  ['Released', '', ''],
+]
+
+function AuthBrand({ brand }) {
+  return (
+    <Link to="/welcome" className="brand">
+      {brand?.logo_url ? <img src={brand.logo_url} alt="" className="brand-logo" /> : (
+        <span className="brand-mark"><Check size={18} strokeWidth={3} /></span>
+      )}
+      {brand?.name || 'Trackly'}
+    </Link>
+  )
+}
+
+/** The seven stages every feature goes through, shown beside sign-in and on the public page. */
+export function StageSteps() {
+  return (
+    <ol className="stage-steps">
+      {TRACK.map(([label, state, note], n) => (
+        <li key={label} className={state}>
+          <b>{state === 'done' ? <Check size={14} strokeWidth={3} /> : n + 1}</b>{label}{note && <span>{note}</span>}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
 function AuthShell({ children, brand }) {
   useT()
   return (
@@ -16,17 +50,20 @@ function AuthShell({ children, brand }) {
       <div className="auth-theme">
         <ThemeToggle />
       </div>
-      <div className="auth-card">
-        <Link to="/welcome" className="brand">
-          {brand?.logo_url ? <img src={brand.logo_url} alt="" className="brand-logo" /> : (
-            <span className="brand-mark">
-              <Check size={18} strokeWidth={3} />
-            </span>
-          )}
-          {brand?.name || 'Trackly'}
-        </Link>
-        {children}
-      </div>
+      <aside className="auth-aside">
+        <AuthBrand brand={brand} />
+        <div>
+          <h2>Nothing moves on until it’s signed off.</h2>
+          <p>Every feature goes through seven stages. The owner or a manager approves each one before the next begins.</p>
+        </div>
+        <StageSteps />
+      </aside>
+      <main className="auth-main">
+        <div className="auth-card">
+          <AuthBrand brand={brand} />
+          {children}
+        </div>
+      </main>
     </div>
   )
 }

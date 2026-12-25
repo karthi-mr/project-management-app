@@ -140,3 +140,17 @@ def test_dashboard_and_schedule_respond(workspace):
     ok(ws.admin.api.get("/api/dashboard"))
     ok(ws.admin.api.get(f"/api/schedule?start={date.today().isoformat()}&end={date.today().isoformat()}"))
     ok(ws.admin.api.get("/api/roadmap"))
+
+
+def test_notifications_work_while_a_project_is_in_the_recycle_bin(workspace):
+    from datetime import date
+
+    ws = workspace()
+    project = ws.project("BIN")
+    today = date.today().isoformat()
+    ok(ws.admin.api.post("/api/issues", {"project_id": project["id"], "title": "Due", "assignee_id": ws.admin.id, "due_date": today}), 201)
+    ok(ws.admin.api.post(f"/api/projects/{project['id']}/features", {"title": "Due", "owner_id": ws.admin.id, "target_date": today}), 201)
+    assert ok(ws.admin.api.get("/api/notifications"))["pending"]
+    ok(ws.admin.api.delete(f"/api/projects/{project['id']}"), 204)
+    pending = ok(ws.admin.api.get("/api/notifications"))["pending"]
+    assert not [p for p in pending if p["project_id"] == project["id"]]

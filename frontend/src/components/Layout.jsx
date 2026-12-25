@@ -270,6 +270,13 @@ export default function Layout() {
         <NavLink to="/my-issues" className={navClass} title={collapsed ? "My issues" : undefined}>
           <ListChecks size={17} /> <span className="nav-label">{t('nav.myIssues')}</span>
         </NavLink>
+        {mod.chat !== false && (
+          <NavLink to="/chat" className={navClass} title={collapsed ? "Chat" : undefined}>
+            <MessagesSquare size={17} /> <span className="nav-label">{t('nav.chat')}</span>
+            {chatUnread > 0 && <span className="count" title="Unread messages">{chatUnread > 99 ? '99+' : chatUnread}</span>}
+          </NavLink>
+        )}
+        {(mod.portfolio !== false || mod.workload !== false || mod.time !== false) && <div className="nav-section">{t('nav.groupInsight')}</div>}
         {mod.portfolio !== false && (
           <NavLink to="/portfolio" className={navClass} title={collapsed ? "Portfolio" : undefined}>
             <Briefcase size={17} /> <span className="nav-label">{t('nav.portfolio')}</span>
@@ -285,12 +292,7 @@ export default function Layout() {
             <Clock size={17} /> <span className="nav-label">{t('nav.timesheet')}</span>
           </NavLink>
         )}
-        {mod.chat !== false && (
-          <NavLink to="/chat" className={navClass} title={collapsed ? "Chat" : undefined}>
-            <MessagesSquare size={17} /> <span className="nav-label">{t('nav.chat')}</span>
-            {chatUnread > 0 && <span className="count" title="Unread messages">{chatUnread > 99 ? '99+' : chatUnread}</span>}
-          </NavLink>
-        )}
+        {(isAdmin || user.is_platform_admin) && <div className="nav-section">{t('nav.groupManage')}</div>}
         {isAdmin && (
           <NavLink to="/users" className={navClass} title={collapsed ? "Users" : undefined}>
             <Users size={17} /> <span className="nav-label">{t('nav.users')}</span>
@@ -322,18 +324,14 @@ export default function Layout() {
               <div className="truncate small faint">{roleLabel(user.role)} · @{user.username}</div>
             </span>
           </Link>
-          <NavLink to="/support" className={navClass} title={collapsed ? t('nav.support') : undefined}>
-            <LifeBuoy size={17} /> <span className="nav-label">{t('nav.support')}</span>
-          </NavLink>
-          <NavLink to="/trash" className={navClass} title={collapsed ? 'Recycle bin' : undefined}>
-            <Trash2 size={17} /> <span className="nav-label">{t('nav.trash')}</span>
-          </NavLink>
-          <button className="nav-item hide-mobile" style={{ width: collapsed ? 44 : '100%', border: 0, background: 'none', cursor: 'pointer' }} onClick={toggleSidebar} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-pressed={collapsed}>
-            {collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />} <span className="nav-label">{t('nav.collapse')}</span>
-          </button>
-          <button className="nav-item" style={{ width: collapsed ? 44 : '100%', border: 0, background: 'none', cursor: 'pointer' }} onClick={logout} title={collapsed ? 'Sign out' : undefined}>
-            <LogOut size={17} /> <span className="nav-label">{t('nav.signOut')}</span>
-          </button>
+          <div className="side-tools">
+            <NavLink to="/support" title={t('nav.support')} aria-label={t('nav.support')}><LifeBuoy size={17} /></NavLink>
+            <NavLink to="/trash" title={t('nav.trash')} aria-label={t('nav.trash')}><Trash2 size={17} /></NavLink>
+            <button className="hide-mobile" onClick={toggleSidebar} title={collapsed ? 'Expand sidebar' : t('nav.collapse')} aria-label={collapsed ? 'Expand sidebar' : t('nav.collapse')} aria-pressed={collapsed}>
+              {collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
+            </button>
+            <button onClick={logout} title={t('nav.signOut')} aria-label={t('nav.signOut')}><LogOut size={17} /></button>
+          </div>
         </div>
       </aside>
 

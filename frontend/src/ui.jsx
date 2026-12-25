@@ -175,6 +175,17 @@ export function AvatarStack({ users, max = 4, size = 26 }) {
   )
 }
 
+/** Trackly's signature: signed-off stages filled, the one waiting now in marigold. */
+export function StageLine({ stages, current }) {
+  const at = stages.findIndex((s) => s.key === current)
+  if (at < 0) return null
+  return (
+    <span className="stage-line" role="img" aria-label={`Stage ${at + 1} of ${stages.length}: ${stages[at].label}`}>
+      {stages.map((s, n) => <i key={s.key} className={n < at ? 'done' : n === at ? 'now' : ''} />)}
+    </span>
+  )
+}
+
 export function Badge({ color, children, dot = true }) {
   return (
     <span className="badge" style={{ '--badge': color }}>
@@ -529,6 +540,7 @@ export function PageSkeleton({ variant = 'cards', padded = true }) {
 /* ───────────── Appearance options ───────────── */
 
 export const ACCENTS = [
+  { key: '#0b7a63', label: 'Evergreen' },
   { key: '#6366f1', label: 'Indigo' },
   { key: '#8b5cf6', label: 'Violet' },
   { key: '#3b82f6', label: 'Blue' },

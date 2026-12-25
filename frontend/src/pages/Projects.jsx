@@ -289,7 +289,7 @@ export default function Projects() {
       ) : (
         <div className="grid grid-cards">
           {filtered.map((p) => (
-            <Link key={p.id} to={`/projects/${p.id}`} className="card project-card">
+            <Link key={p.id} to={`/projects/${p.id}`} className="card project-card" style={{ '--p': p.color }}>
               <div className="row">
                 <ProjectIcon project={p} />
                 <span className="grow">

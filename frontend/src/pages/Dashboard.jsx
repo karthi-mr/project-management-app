@@ -1,19 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  AlarmClock,
   ArrowDown,
   ArrowUp,
   CalendarDays,
   CheckCircle2,
-  CircleDot,
   EyeOff,
-  FolderKanban,
   Inbox,
   Plus,
   RotateCcw,
   SlidersHorizontal,
-  UserCheck,
 } from 'lucide-react'
 import { api, onChanged } from '../api'
 import { useAuth, useToast } from '../context'
@@ -22,11 +18,14 @@ import Onboarding from '../components/Onboarding'
 import {
   Avatar,
   Empty,
+  FEATURE_STAGES,
+  MILESTONE_STAGES,
   PRIORITIES,
   PageSkeleton,
   PriorityIcon,
   Progress,
   ProjectIcon,
+  StageLine,
   StatusBadge,
   TypeIcon,
   byKey,
@@ -77,8 +76,8 @@ function AreaChart({ points }) {
   const line = (field) => points.map((p, n) => `${n ? 'L' : 'M'}${x(n).toFixed(1)},${y(p[field]).toFixed(1)}`).join(' ')
   const area = (field) => `${line(field)} L${x(points.length - 1)},${y(0)} L${x(0)},${y(0)} Z`
   const series = [
-    { field: 'created', color: '#6366f1', label: 'Created' },
-    { field: 'completed', color: '#22c55e', label: 'Completed' },
+    { field: 'created', color: '#8fa39c', label: 'Created' },
+    { field: 'completed', color: 'var(--accent-text)', label: 'Completed' },
   ]
   return (
     <svg viewBox={`0 0 ${width} ${height}`} className="area-chart" role="img" aria-label="Issues created and completed over the last 14 days">
@@ -104,16 +103,44 @@ function AreaChart({ points }) {
   )
 }
 
-function Stat({ icon: Icon, label, value, color }) {
-  return (
-    <div className="card stat">
-      <div className="stat-top">
-        {label}
-        <span className="stat-icon" style={{ '--c': color }}><Icon size={17} /></span>
+const MAX_QUEUE = 3
+
+/** What is held up until this person decides. */
+function SignoffQueue({ items }) {
+  if (!items) return <div className="queue-clear">Checking sign-offs…</div>
+  if (items.length === 0) {
+    return (
+      <div className="queue-clear">
+        <CheckCircle2 size={24} />
+        <span><b>No sign-offs waiting for you</b>Requests from your projects will appear here.</span>
       </div>
-      <div className="stat-value">{value}</div>
+    )
+  }
+  return (
+    <div>
+      <div className="queue-head"><span className="n">{items.length}</span> Waiting for your sign-off</div>
+      <div className="queue">
+        {items.slice(0, MAX_QUEUE).map((a) => (
+          <Link key={a.id} className="queue-item" to={`/projects/${a.project_id}?tab=${QUEUE_TAB[a.target_type] || 'approvals'}`}>
+            <span className="grow" style={{ minWidth: 0 }}>
+              <b className="truncate">{a.title}</b>
+              <span className="queue-meta">
+                {a.stage && <StageLine stages={a.target_type === 'milestone' ? MILESTONE_STAGES : FEATURE_STAGES} current={a.stage} />}
+                <span className="truncate">{a.project_name} · {a.requester?.full_name || 'Someone'}, {timeAgo(a.created_at)}</span>
+              </span>
+            </span>
+            <span className="queue-go">Review</span>
+          </Link>
+        ))}
+        {items.length > MAX_QUEUE && <span className="queue-more">and {items.length - MAX_QUEUE} more in your projects</span>}
+      </div>
     </div>
   )
+}
+const QUEUE_TAB = { feature: 'features', module: 'modules', milestone: 'milestones' }
+
+function plural(n, word) {
+  return `${n} ${word}${n === 1 ? '' : 's'}`
 }
 
 /* ───────────── Widgets ───────────── */
@@ -148,12 +175,16 @@ export default function Dashboard() {
   const toast = useToast()
   const openIssue = useOpenIssue()
   const [data, setData] = useState(null)
+  const [waiting, setWaiting] = useState(null)
   const [error, setError] = useState('')
   const [editing, setEditing] = useState(false)
   const [layout, setLayout] = useState(() => layoutFrom(user.preferences))
 
   useEffect(() => {
-    const load = () => api('/dashboard').then(setData).catch((e) => setError(e.message))
+    const load = () => {
+      api('/dashboard').then(setData).catch((e) => setError(e.message))
+      api('/approvals/mine').then((rows) => setWaiting(rows.filter((a) => a.can_decide))).catch(() => setWaiting([]))
+    }
     load()
     return onChanged(load)
   }, [])
@@ -189,12 +220,12 @@ export default function Dashboard() {
 
   const render = {
     stats: () => (
-      <div className="grid grid-stats">
-        <Stat icon={FolderKanban} label="Active projects" value={stats.projects} color="#6366f1" />
-        <Stat icon={CircleDot} label="Open issues" value={stats.open_issues} color="#3b82f6" />
-        <Stat icon={UserCheck} label="Assigned to me" value={stats.my_open_issues} color="#a855f7" />
-        <Stat icon={AlarmClock} label="Overdue" value={stats.overdue} color="#ef4444" />
-        <Stat icon={CheckCircle2} label="Done this week" value={stats.completed_this_week} color="#22c55e" />
+      <div className="card numbers">
+        <Link to="/projects"><b>{stats.projects}</b>Active projects</Link>
+        <Link to="/projects"><b>{stats.open_issues}</b>Open issues</Link>
+        <Link to="/my-issues"><b>{stats.my_open_issues}</b>Assigned to me</Link>
+        <Link to="/calendar" className={stats.overdue ? 'late' : ''}><b>{stats.overdue}</b>Overdue</Link>
+        <Link to="/projects"><b>{stats.completed_this_week}</b>Done this week</Link>
       </div>
     ),
     status: () => (
@@ -217,8 +248,8 @@ export default function Dashboard() {
         <div className="card-header">
           <h2>Last 14 days</h2>
           <span className="row small muted" style={{ gap: 12 }}>
-            <span className="legend-item"><i style={{ background: '#6366f1' }} />Created</span>
-            <span className="legend-item"><i style={{ background: '#22c55e' }} />Completed</span>
+            <span className="legend-item"><i style={{ background: '#8fa39c' }} />Created</span>
+            <span className="legend-item"><i style={{ background: 'var(--accent-text)' }} />Completed</span>
           </span>
         </div>
         <div className="card-body"><AreaChart points={data.trend} /></div>
@@ -318,20 +349,25 @@ export default function Dashboard() {
 
   return (
     <div className="page">
-      <div className="page-header">
+      <section className="day-hero">
         <div>
           <h1>{greeting()}, {user.full_name.split(' ')[0]}</h1>
-          <p>Here is what is happening across your projects.</p>
+          <p className="day-lead">
+            {stats.my_open_issues === 0 ? 'Nothing is assigned to you right now.' : <>You have <b>{plural(stats.my_open_issues, 'open issue')}</b> assigned to you.</>}
+            {stats.overdue > 0 && <> <b>{stats.overdue}</b> across your projects {stats.overdue === 1 ? 'is' : 'are'} overdue.</>}
+          </p>
+          <div className="row row-wrap">
+            <Link className="btn day-btn" to="/my-issues">Open my issues</Link>
+            <button className={`btn day-btn ${editing ? '' : 'btn-ghost'}`} onClick={() => setEditing((v) => !v)}>
+              <SlidersHorizontal size={15} /> {editing ? 'Done' : 'Customise'}
+            </button>
+            {editing && (
+              <button className="btn day-btn btn-ghost" onClick={() => save({ order: DEFAULT_ORDER, hidden: [] })}><RotateCcw size={15} /> Reset</button>
+            )}
+          </div>
         </div>
-        <div className="row">
-          {editing && (
-            <button className="btn btn-ghost" onClick={() => save({ order: DEFAULT_ORDER, hidden: [] })}><RotateCcw size={15} /> Reset</button>
-          )}
-          <button className={`btn ${editing ? 'btn-primary' : ''}`} onClick={() => setEditing((v) => !v)}>
-            <SlidersHorizontal size={15} /> {editing ? 'Done' : 'Customise'}
-          </button>
-        </div>
-      </div>
+        <SignoffQueue items={waiting} />
+      </section>
       <Onboarding />
 
       {editing && (

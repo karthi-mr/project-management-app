@@ -39,7 +39,7 @@ export const ADDON_FOR = {
 }
 
 export const LICENSE_STATUS = {
-  trial: { label: 'Free trial', color: '#6366f1' },
+  trial: { label: 'Free trial', color: '#0d9488' },
   active: { label: 'Active', color: '#22c55e' },
   expired: { label: 'Expired', color: '#ef4444' },
   suspended: { label: 'Suspended', color: '#94a3b8' },

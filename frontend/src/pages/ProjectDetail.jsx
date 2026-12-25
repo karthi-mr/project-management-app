@@ -181,6 +181,7 @@ export default function ProjectDetail() {
       <Link to="/projects" className="row small muted" style={{ gap: 4, marginBottom: 10, width: 'fit-content' }}>
         <ChevronLeft size={14} /> Projects
       </Link>
+      <div className="project-head" style={{ '--p': project.color }}>
       <div className="page-header">
         <div className="row" style={{ gap: 14, minWidth: 0 }}>
           <ProjectIcon project={project} size={44} />
@@ -200,8 +201,10 @@ export default function ProjectDetail() {
           </div>
         </div>
         <div className="row">
+          <span className="project-pct hide-mobile">{project.progress}% done</span>
           <AvatarStack users={project.members} max={5} size={30} />
         </div>
+      </div>
       </div>
 
       {!project.can_edit && (

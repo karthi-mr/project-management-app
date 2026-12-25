@@ -9,6 +9,7 @@ import { Badge, FEATURE_STAGES, MILESTONE_STAGES, PRIORITIES, Progress, RELEASE_
 import { LANGUAGES, getLanguage, setLocale, useT } from '../i18n'
 import { PlanFeatures, money } from '../components/License'
 import ThemeToggle from '../components/ThemeToggle'
+import { StageSteps } from './AuthPages'
 
 function Brand({ name = 'Trackly', logo }) {
   return (
@@ -71,17 +72,23 @@ export function Landing() {
   const s = data?.settings
   return (
     <PublicShell company={s?.company_name}>
-      <section className="hero">
+      <section className="hero hero-split">
+        <div className="hero-copy">
         <h1>{s?.tagline || 'Plan, track and deliver every project in one place.'}</h1>
         <p>
           Features, issues, milestones, releases and chat for your whole team, with sign-offs at every stage so nothing
           moves forward unapproved.
         </p>
-        <div className="row" style={{ justifyContent: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <div className="row" style={{ gap: 10, flexWrap: 'wrap' }}>
           {(!s || s.allow_signup) && <Link className="btn btn-primary btn-lg" to="/signup">{t('land.start')} <ArrowRight size={16} /></Link>}
           <Link className="btn btn-lg" to="/login">{t('land.signIn')}</Link>
         </div>
         {s && <div className="small muted">{s.allow_signup ? `${s.trial_days} days free. ${t('land.noCard')}` : 'Contact us to get a workspace.'}</div>}
+        </div>
+        <div className="hero-card">
+          <div className="hero-card-head"><b>Checkout with UPI</b><span>Example feature</span></div>
+          <StageSteps />
+        </div>
       </section>
 
       <section className="public-section" id="features">

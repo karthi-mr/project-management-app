@@ -436,7 +436,7 @@ def pending_items(db: Session, user: User) -> list[dict]:
         )
     ).all()
     for i in issues:
-        if i.project.status in closed:
+        if i.project is None or i.project.status in closed:  # None: the project is in the recycle bin
             continue
         items.append({
             **base(i.project), "kind": "issue", "id": i.id,
@@ -454,7 +454,7 @@ def pending_items(db: Session, user: User) -> list[dict]:
         )
     ).all()
     for f in features:
-        if f.project.status in closed:
+        if f.project is None or f.project.status in closed:  # None: the project is in the recycle bin
             continue
         items.append({
             **base(f.project), "kind": "feature", "id": f.id, "title": f.title,
@@ -507,7 +507,7 @@ def pending_items(db: Session, user: User) -> list[dict]:
     ).all()
     score = {"low": 1, "medium": 2, "high": 3}
     for r in risks:
-        if r.project.status in closed:
+        if r.project is None or r.project.status in closed:  # None: the project is in the recycle bin
             continue
         review_due = r.review_date is not None and r.review_date <= horizon
         high = score[r.probability] * score[r.impact] >= 6

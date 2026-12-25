@@ -148,7 +148,7 @@ export function ThemeProvider({ children }) {
     }
   }, [])
 
-  const [accent, setAccentState] = useState(() => readPref('pm_accent', '#6366f1', (v) => /^#[0-9a-f]{6}$/i.test(v)))
+  const [accent, setAccentState] = useState(() => readPref('pm_accent', '#0b7a63', (v) => /^#[0-9a-f]{6}$/i.test(v)))
   const [density, setDensityState] = useState(() => readPref('pm_density', 'comfortable', (v) => v === 'compact' || v === 'comfortable'))
 
   useEffect(() => {
