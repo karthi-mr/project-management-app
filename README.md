@@ -173,6 +173,13 @@ Other people on your network can reach the app at `http://<this-computer's-addre
 - Messages arrive instantly over a live connection, with online indicators, "typing…" and read
   receipts ("Seen", or "Seen by …" in groups). Reply to a message, react with an emoji, and share
   images (paste, drop or use the picture button).
+- Other people's messages are on the left, your own on the right, each with its date and time.
+- Point at (or tap) an **avatar or @name** to see that person's card: role, online status, the
+  projects you share, and buttons to message or mention them. Only administrators see the email.
+- **Message options (⋯):** reply, copy, forward, pin for everyone, create an issue from it, message
+  the sender privately, and edit or delete your own. ↑ in an empty box edits your last message.
+- **Chat options (⋯, or right-click a chat):** search, pinned messages, pin to top, mute (no counts
+  and no notice for @all; your own @name still notifies you) and mark as unread.
 - Unread counts in the sidebar and per conversation.
 
 **Projects**

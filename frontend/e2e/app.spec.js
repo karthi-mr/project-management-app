@@ -567,3 +567,90 @@ test('choosing a language translates every screen, and leaves what people wrote 
   await expect(page.getByRole('heading', { name: 'Language and time zone' })).toBeVisible()
   errors.check()
 })
+
+test('chat: sides, dates, profile card and the options of messages and chats', async ({ page, request }) => {
+  const errors = watchErrors(page)
+  const ws = await signUp(request)
+  const dana = await addPerson(request, ws.token, { fullName: 'Dana Lee' })
+  const sam = await addPerson(request, ws.token, { fullName: 'Sam Carter' })
+  const group = await call(request, ws.token, 'POST', '/api/chat/groups', { name: 'Launch team', member_ids: [dana.user.id, sam.user.id] })
+  const say = (who, body) => call(request, who.token, 'POST', `/api/chat/conversations/${group.id}/messages`, { body })
+  await say(dana, `The login page is broken, @${sam.username} saw it too`)
+  await say(ws, 'I will take a look')
+
+  await signInAs(page, ws.token)
+  await page.goto(`/chat?c=${group.id}`)
+  const theirs = page.locator('.msg:not(.mine)').first()
+  const mine = page.locator('.msg.mine').first()
+  await expect(mine).toBeVisible()
+
+  // Others on the left, mine on the right, each with its date and time.
+  const area = await page.locator('.chat-scroll').boundingBox()
+  const left = await theirs.locator('.bubble').boundingBox()
+  const right = await mine.locator('.bubble').boundingBox()
+  expect(left.x - area.x).toBeLessThan(100)
+  expect(area.x + area.width - (right.x + right.width)).toBeLessThan(60)
+  for (const m of [theirs, mine]) await expect(m.locator('time')).toHaveText(new RegExp(`${new Date().getFullYear()}.*\\d:\\d\\d`))
+
+  // Pointing at a mention or an avatar shows who it is.
+  await theirs.locator('.mention').hover()
+  await expect(page.getByRole('dialog', { name: 'Sam Carter' })).toContainText(`@${sam.username}`)
+  await expect(page.getByRole('dialog', { name: 'Sam Carter' })).toContainText(`${sam.username}@example.com`)
+  await page.mouse.move(700, 5)
+  await expect(page.locator('.person-card')).toHaveCount(0)
+  await theirs.locator('.avatar-slot .avatar').hover()
+  await page.getByRole('dialog', { name: 'Dana Lee' }).getByRole('button', { name: 'Mention' }).click()
+  const box = page.getByRole('textbox', { name: 'Message' })
+  await expect(box).toHaveValue(`@${dana.username} `)
+  await box.fill('')
+
+  const choose = async (message, option) => {
+    await message.hover()
+    await message.getByRole('button', { name: 'Message options' }).click()
+    await page.getByRole('menuitem', { name: option }).click()
+  }
+  await choose(mine, 'Edit message')
+  await box.fill('I will take a look today')
+  await box.press('Enter')
+  await expect(mine).toContainText('I will take a look today')
+  await expect(mine).toContainText('Edited')
+  await expect(box).toHaveValue('')
+
+  await choose(theirs, 'Pin message')
+  await expect(page.locator('.chat-pinned')).toContainText('The login page is broken')
+
+  await choose(theirs, 'Forward')
+  const forward = page.getByRole('dialog', { name: 'Forward message' })
+  await forward.getByText('Sam Carter').click()
+  await forward.getByRole('button', { name: 'Forward (1)' }).click()
+  await expect(forward).toHaveCount(0)
+  const direct = await call(request, sam.token, 'POST', '/api/chat/direct', { user_id: ws.user.id })
+  expect(direct.last_message.body).toContain('The login page is broken')
+
+  await choose(theirs, 'Create an issue from this')
+  await expect(page.getByRole('dialog', { name: 'New issue' }).getByRole('textbox').first()).toHaveValue(/The login page is broken/)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: 'New issue' })).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Search this chat' }).click()
+  await page.getByRole('textbox', { name: 'Search this chat' }).fill('look')
+  await page.locator('.chat-panel-row button').first().click()
+  await expect(mine).toHaveClass(/flash/)
+
+  const chatOption = async (option) => {
+    await page.locator('.chat-head').getByRole('button', { name: 'Chat options' }).click()
+    await page.getByRole('menuitem', { name: option }).click()
+  }
+  const row = page.locator('.chat-row-wrap', { hasText: 'Launch team' })
+  await chatOption('Mute')
+  await expect(row.getByLabel('Muted')).toBeVisible()
+  await chatOption('Pin to top')
+  await expect(row.getByLabel('Pinned to top')).toBeVisible()
+  await choose(mine, 'Delete message')
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
+  await expect(page.locator('.msg.mine')).toHaveCount(0)
+  await chatOption('Mark as unread')
+  await expect(page.locator('.chat-head')).toHaveCount(0)
+  await expect(row.locator('.chat-badge.dot')).toBeVisible()
+  errors.check()
+})

@@ -527,15 +527,20 @@ class ChatMessage(Base):
     # Who was @mentioned (user ids, comma separated), and whether it was @all in a group.
     mentions: Mapped[str] = mapped_column(Text, default="")
     mentions_all: Mapped[bool] = mapped_column(Boolean, default=False)
+    forwarded: Mapped[bool] = mapped_column(Boolean, default=False)
+    edited_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # Pinned for everyone in the conversation.
+    pinned_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    pinned_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
-    sender: Mapped[User | None] = relationship()
+    sender: Mapped[User | None] = relationship(foreign_keys=[sender_id])
     reply_to: Mapped["ChatMessage | None"] = relationship(remote_side="ChatMessage.id")
     reactions: Mapped[list["ChatReaction"]] = relationship(cascade="all, delete-orphan")
 
 
 class ConversationRead(Base):
-    """How far each user has read in each conversation."""
+    """How far each user has read in each conversation, and their own settings for it."""
 
     __tablename__ = "conversation_reads"
 
@@ -544,6 +549,9 @@ class ConversationRead(Base):
     )
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     last_read_id: Mapped[int] = mapped_column(Integer, default=0)
+    pinned: Mapped[bool] = mapped_column(Boolean, default=False)  # kept at the top of their list
+    muted: Mapped[bool] = mapped_column(Boolean, default=False)  # no counts, and no notice for @all
+    marked_unread: Mapped[bool] = mapped_column(Boolean, default=False)  # "come back to this" until opened
 
 
 class ChatReaction(Base):

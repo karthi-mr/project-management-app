@@ -1,4 +1,4 @@
-"""Chat: one-to-one and group conversations with replies, reactions, images and read receipts."""
+"""Chat: one-to-one and group conversations with replies, reactions, images, pins and read receipts."""
 import re
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import ChatMessage, ChatReaction, Conversation, ConversationMember, ConversationRead, Notification, User, utcnow
+from ..models import ChatMessage, ChatReaction, Conversation, ConversationMember, ConversationRead, Notification, Project, User, project_members, utcnow
 from ..realtime import hub
 from ..security import get_current_user
 from ..serializers import dt, user_brief
@@ -41,6 +41,27 @@ class MembersIn(BaseModel):
     user_ids: list[int] = Field(min_length=1, max_length=100)
 
 
+class MessageEdit(BaseModel):
+    body: str = Field(default="", max_length=4000)
+
+
+class PinIn(BaseModel):
+    pinned: bool
+
+
+class ForwardIn(BaseModel):
+    conversation_ids: list[int] = Field(default=[], max_length=20)
+    user_ids: list[int] = Field(default=[], max_length=20)
+
+
+class ChatSettings(BaseModel):
+    """One person's own settings for a conversation; nobody else sees them."""
+
+    pinned: bool | None = None
+    muted: bool | None = None
+    unread: bool | None = None
+
+
 class ReactionIn(BaseModel):
     emoji: str = Field(max_length=16)
 
@@ -69,12 +90,15 @@ def message_out(m: ChatMessage, viewer_id: int) -> dict:
         "mentions": [int(x) for x in (m.mentions or "").split(",") if x],
         "mentions_all": bool(m.mentions_all),
         "reactions": [
-            {"emoji": emoji, "count": len(users), "mine": viewer_id in users}
+            {"emoji": emoji, "count": len(users), "mine": viewer_id in users, "user_ids": users}
             for emoji, users in sorted(
                 grouped.items(),
                 key=lambda item: REACTIONS.index(item[0]) if item[0] in REACTIONS else 99,
             )
         ],
+        "forwarded": bool(m.forwarded),
+        "edited_at": dt(m.edited_at),
+        "pinned_at": dt(m.pinned_at),
         "created_at": dt(m.created_at),
     }
 
@@ -155,8 +179,8 @@ def _unread(db: Session, user: User, conversation_id: int) -> int:
     )
 
 
-def _unread_mentions(db: Session, user: User, conversation_id: int) -> int:
-    """Unread messages that @mention this person (or @all)."""
+def _unread_mentions(db: Session, user: User, conversation_id: int, by_name: bool = False) -> int:
+    """Unread messages that @mention this person (or @all, unless only mentions by name count)."""
     rows = db.execute(
         select(ChatMessage.mentions, ChatMessage.mentions_all).where(
             ChatMessage.conversation_id == conversation_id, ChatMessage.id > _last_read(db, conversation_id, user.id),
@@ -164,10 +188,11 @@ def _unread_mentions(db: Session, user: User, conversation_id: int) -> int:
         )
     ).all()
     mine = str(user.id)
-    return sum(1 for mentions, everyone in rows if everyone or mine in (mentions or "").split(","))
+    return sum(1 for mentions, everyone in rows if (everyone and not by_name) or mine in (mentions or "").split(","))
 
 
 def conversation_out(db: Session, conv: Conversation, user: User) -> dict:
+    mine = db.get(ConversationRead, (conv.id, user.id))
     last = db.scalar(
         select(ChatMessage)
         .where(ChatMessage.conversation_id == conv.id)
@@ -201,6 +226,9 @@ def conversation_out(db: Session, conv: Conversation, user: User) -> dict:
         "id": conv.id,
         **identity,
         "unread": _unread(db, user, conv.id),
+        "pinned": bool(mine and mine.pinned),
+        "muted": bool(mine and mine.muted),
+        "marked_unread": bool(mine and mine.marked_unread),
         "mentions": _unread_mentions(db, user, conv.id),
         "last_message": (
             {
@@ -223,14 +251,22 @@ def conversation_out(db: Session, conv: Conversation, user: User) -> dict:
 @router.get("/conversations")
 def list_conversations(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     rows = [conversation_out(db, c, user) for c in _my_conversations(db, user)]
-    with_messages = sorted([r for r in rows if r["last_message"]], key=lambda r: r["sort_at"], reverse=True)
+    with_messages = sorted([r for r in rows if r["last_message"]], key=lambda r: (r["pinned"], r["sort_at"]), reverse=True)
     empty = sorted([r for r in rows if not r["last_message"]], key=lambda r: r["title"].lower())
     return with_messages + empty
 
 
 @router.get("/unread")
 def unread_total(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    return {"count": sum(_unread(db, user, c.id) for c in _my_conversations(db, user))}
+    """For the badge in the menu. A muted conversation counts only when it mentions this person."""
+    count = 0
+    for conv in _my_conversations(db, user):
+        mine = db.get(ConversationRead, (conv.id, user.id))
+        if mine and mine.muted:
+            count += _unread_mentions(db, user, conv.id, by_name=True)
+        else:
+            count += _unread(db, user, conv.id) or int(bool(mine and mine.marked_unread))
+    return {"count": count}
 
 
 @router.get("/online")
@@ -241,7 +277,11 @@ def online_users(user: User = Depends(get_current_user)):
 @router.post("/direct")
 def open_direct(data: DirectIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Find or start the direct conversation with another user."""
-    other = db.get(User, data.user_id)
+    return conversation_out(db, _direct(db, user, data.user_id), user)
+
+
+def _direct(db: Session, user: User, user_id: int) -> Conversation:
+    other = db.get(User, user_id)
     if not other or not other.is_active:
         raise HTTPException(404, "User not found")
     if other.id == user.id:
@@ -260,7 +300,7 @@ def open_direct(data: DirectIn, user: User = Depends(get_current_user), db: Sess
             conv = db.scalar(
                 select(Conversation).where(Conversation.user_a_id == a, Conversation.user_b_id == b)
             )
-    return conversation_out(db, conv, user)
+    return conv
 
 
 @router.get("/conversations/{conversation_id}/messages")
@@ -284,6 +324,9 @@ def list_messages(
         rows = db.scalars(stmt.order_by(ChatMessage.id.desc()).limit(limit + 1)).all()
         has_more = len(rows) > limit
         rows = list(reversed(rows[:limit]))
+    if after is None and before is None and _read_marker(db, conv.id, user.id).marked_unread:
+        _read_marker(db, conv.id, user.id).marked_unread = False
+        db.commit()
     if rows and before is None:
         marker = _read_marker(db, conv.id, user.id)
         if rows[-1].id > marker.last_read_id:
@@ -318,10 +361,7 @@ def send_message(
         raise HTTPException(422, "Upload the image first")
     if not body and not data.image_url:
         raise HTTPException(422, "Message is empty")
-    if conv.kind == "direct":
-        other = conv.user_b if conv.user_a_id == user.id else conv.user_a
-        if not other or not other.is_active:
-            raise HTTPException(400, "This person can no longer receive messages")
+    _check_can_receive(conv, user)
     reply_to_id = None
     if data.reply_to_id is not None:
         target = db.get(ChatMessage, data.reply_to_id)
@@ -335,17 +375,32 @@ def send_message(
         image_url=data.image_url,
         reply_to_id=reply_to_id,
     )
+    _add_message(db, conv, message, user)
+    _notify_mentions(db, conv, message, user)
+    db.commit()
+    db.refresh(message)
+    _push(db, conv, message, "chat.message")
+    return message_out(message, user.id)
+
+
+def _check_can_receive(conv: Conversation, user: User) -> None:
+    if conv.kind == "direct":
+        other = conv.user_b if conv.user_a_id == user.id else conv.user_a
+        if not other or not other.is_active:
+            raise HTTPException(400, "This person can no longer receive messages")
+
+
+def _add_message(db: Session, conv: Conversation, message: ChatMessage, user: User) -> None:
     db.add(message)
     conv.last_message_at = utcnow()
     db.flush()
     _read_marker(db, conv.id, user.id).last_read_id = message.id
-    _notify_mentions(db, conv, message, user)
-    db.commit()
-    db.refresh(message)
-    # Deliver instantly to everyone's open tabs (the sender may have several).
+
+
+def _push(db: Session, conv: Conversation, message: ChatMessage, kind: str) -> None:
+    """Deliver instantly to everyone's open tabs (the sender may have several)."""
     for participant in _participants(conv, db):
-        hub.push([participant], {"type": "chat.message", "message": message_out(message, participant)})
-    return message_out(message, user.id)
+        hub.push([participant], {"type": kind, "message": message_out(message, participant)})
 
 
 # “@dana” mentions a member by username; in a group, “@all” (or @everyone) mentions every member.
@@ -353,7 +408,9 @@ MENTION = re.compile(r"(?<![\w@.])@([A-Za-z0-9._-]{2,50})")
 EVERYONE = {"all", "everyone", "here"}
 
 
-def _notify_mentions(db: Session, conv: Conversation, message: ChatMessage, sender: User) -> None:
+def _notify_mentions(db: Session, conv: Conversation, message: ChatMessage, sender: User, told: set[int] = frozenset()) -> None:
+    """Note who is mentioned and tell them, except those `told` before the message was edited."""
+    message.mentions, message.mentions_all = "", False
     names = {m.group(1).lower().rstrip("._-") for m in MENTION.finditer(message.body or "")}
     if not names:
         return
@@ -363,7 +420,11 @@ def _notify_mentions(db: Session, conv: Conversation, message: ChatMessage, send
     named = {members[n].id for n in names if n in members and members[n].id != sender.id}
     message.mentions = ",".join(str(i) for i in sorted(named))
     message.mentions_all = everyone
-    recipients = {u.id for u in members.values() if u.id != sender.id} if everyone else named
+    recipients = set(named)
+    if everyone:
+        muted = set(db.scalars(select(ConversationRead.user_id).where(ConversationRead.conversation_id == conv.id, ConversationRead.muted)))
+        recipients |= {u.id for u in members.values() if u.id != sender.id and u.id not in muted}
+    recipients -= told
     where = f"in {conv.name}" if conv.kind == "group" and conv.name else "in a message"
     snippet = (message.body or "").strip().replace("\n", " ")
     snippet = snippet if len(snippet) <= 120 else snippet[:117] + "…"
@@ -399,9 +460,136 @@ def toggle_reaction(
         db.add(ChatReaction(message_id=message.id, user_id=user.id, emoji=data.emoji))
     db.commit()
     db.refresh(message)
-    for participant in _participants(conv, db):
-        hub.push([participant], {"type": "chat.updated", "message": message_out(message, participant)})
+    _push(db, conv, message, "chat.updated")
     return message_out(message, user.id)
+
+
+@router.patch("/messages/{message_id}")
+def edit_message(message_id: int, data: MessageEdit, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Correct your own message. People added to it with @ are told; those already told are not told again."""
+    message, conv = _get_message(db, message_id, user)
+    if message.sender_id != user.id:
+        raise HTTPException(404, "Message not found")
+    body = data.body.strip()
+    if not body and not message.image_url:
+        raise HTTPException(422, "Message is empty")
+    if body != message.body:
+        told = set(_participants(conv, db)) if message.mentions_all else {int(x) for x in (message.mentions or "").split(",") if x}
+        message.body = body
+        message.edited_at = utcnow()
+        _notify_mentions(db, conv, message, user, told)
+        db.commit()
+        db.refresh(message)
+        _push(db, conv, message, "chat.updated")
+    return message_out(message, user.id)
+
+
+@router.post("/messages/{message_id}/pin")
+def pin_message(message_id: int, data: PinIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Pin a message for everyone in the conversation, or unpin it."""
+    message, conv = _get_message(db, message_id, user)
+    if message.sender_id is None:
+        raise HTTPException(404, "Message not found")
+    message.pinned_at = utcnow() if data.pinned else None
+    message.pinned_by_id = user.id if data.pinned else None
+    db.commit()
+    db.refresh(message)
+    _push(db, conv, message, "chat.updated")
+    return message_out(message, user.id)
+
+
+@router.post("/messages/{message_id}/forward")
+def forward_message(message_id: int, data: ForwardIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Send a copy to other conversations or people. Mentions in the copy notify nobody."""
+    message, _ = _get_message(db, message_id, user)
+    if message.sender_id is None:
+        raise HTTPException(404, "Message not found")
+    targets = {c.id: c for c in (_get_conversation(db, i, user) for i in data.conversation_ids)}
+    for user_id in data.user_ids:
+        direct = _direct(db, user, user_id)
+        targets[direct.id] = direct
+    if not targets:
+        raise HTTPException(422, "Choose who to forward it to")
+    for conv in targets.values():
+        _check_can_receive(conv, user)
+    body = message.body
+    if body.startswith("/me "):  # names whoever sent it first, not the person forwarding it
+        body = f"{message.sender.full_name.split(' ')[0]} {body[4:]}"
+    copies = []
+    for conv in targets.values():
+        copy = ChatMessage(conversation_id=conv.id, sender_id=user.id, body=body, image_url=message.image_url, forwarded=True)
+        _add_message(db, conv, copy, user)
+        copies.append((conv, copy))
+    db.commit()
+    for conv, copy in copies:
+        db.refresh(copy)
+        _push(db, conv, copy, "chat.message")
+    return {"sent": len(copies)}
+
+
+@router.get("/conversations/{conversation_id}/pinned")
+def pinned_messages(conversation_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    conv = _get_conversation(db, conversation_id, user)
+    rows = db.scalars(
+        select(ChatMessage).where(ChatMessage.conversation_id == conv.id, ChatMessage.pinned_at.is_not(None))
+        .order_by(ChatMessage.pinned_at.desc()).limit(100)
+    ).all()
+    return [message_out(m, user.id) for m in rows]
+
+
+@router.get("/conversations/{conversation_id}/search")
+def search_messages(conversation_id: int, q: str = Query(min_length=1, max_length=100), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Messages in this conversation containing the text, newest first."""
+    conv = _get_conversation(db, conversation_id, user)
+    term = q.strip()
+    if not term:
+        return []
+    rows = db.scalars(
+        select(ChatMessage).where(
+            ChatMessage.conversation_id == conv.id, ChatMessage.sender_id.is_not(None),
+            ChatMessage.body.icontains(term, autoescape=True),
+        ).order_by(ChatMessage.id.desc()).limit(50)
+    ).all()
+    return [message_out(m, user.id) for m in rows]
+
+
+@router.patch("/conversations/{conversation_id}/settings")
+def conversation_settings(conversation_id: int, data: ChatSettings, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    conv = _get_conversation(db, conversation_id, user)
+    mine = _read_marker(db, conv.id, user.id)
+    if data.pinned is not None:
+        mine.pinned = data.pinned
+    if data.muted is not None:
+        mine.muted = data.muted
+    if data.unread is not None:
+        mine.marked_unread = data.unread
+        if not data.unread:
+            mine.last_read_id = db.scalar(select(func.max(ChatMessage.id)).where(ChatMessage.conversation_id == conv.id)) or 0
+    db.commit()
+    return conversation_out(db, conv, user)
+
+
+@router.get("/people/{user_id}")
+def person_card(user_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """The card shown when pointing at someone: only what the person looking may already see."""
+    from .projects import visible_projects_query
+
+    person = db.get(User, user_id)
+    if not person:
+        raise HTTPException(404, "User not found")
+    theirs = or_(
+        Project.owner_id == person.id,
+        Project.id.in_(select(project_members.c.project_id).where(project_members.c.user_id == person.id)),
+    )
+    shared = db.scalars(visible_projects_query(user).where(theirs, Project.status != "archived").order_by(Project.name)).all()
+    return {
+        **user_brief(person),
+        "role": person.role,
+        "active": person.is_active,
+        "email": person.email if user.role == "admin" or user.id == person.id else None,
+        "joined_at": dt(person.created_at),
+        "projects": [{"id": p.id, "name": p.name, "color": p.color} for p in shared],
+    }
 
 
 @router.delete("/messages/{message_id}", status_code=204)

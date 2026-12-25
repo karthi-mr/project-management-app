@@ -158,11 +158,16 @@ export default function Layout() {
   const [creatingIn, setCreatingIn] = useState(null)
   const readOnly = Boolean(user.org?.read_only)
   // Create an issue from any page; inside a project, that project is already chosen.
-  const startIssue = useCallback(async () => {
+  // Chat passes the text to start from: { title, description }.
+  const [issueDraft, setIssueDraft] = useState(null)
+  const startIssue = useCallback(async (event) => {
     try {
       const rows = (await api('/projects')).filter((p) => p.can_edit && p.status !== 'archived')
       if (rows.length === 0) toast('Create or join a project first, then you can add issues to it.', 'info')
-      else setCreatingIn(rows)
+      else {
+        setIssueDraft(event?.detail?.title ? event.detail : null)
+        setCreatingIn(rows)
+      }
     } catch (err) {
       toast(err.message, 'error')
     }
@@ -407,6 +412,7 @@ export default function Layout() {
       {creatingIn && (
         <IssueForm
           projects={creatingIn}
+          draft={issueDraft}
           defaultProjectId={creatingIn.find((p) => location.pathname === `/projects/${p.id}`)?.id || creatingIn[0].id}
           onClose={() => setCreatingIn(null)}
         />

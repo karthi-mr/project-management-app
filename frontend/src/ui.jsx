@@ -131,7 +131,7 @@ export function Avatar({ user, size = 28, title }) {
         width={size}
         height={size}
         style={{ width: size, height: size }}
-        title={title || user.full_name}
+        title={title ?? user.full_name}
         loading="lazy"
       />
     )
@@ -140,7 +140,7 @@ export function Avatar({ user, size = 28, title }) {
     <span
       className="avatar"
       style={{ width: size, height: size, fontSize: size * 0.4, '--av': user.avatar_color }}
-      title={title || user.full_name}
+      title={title ?? user.full_name}
     >
       {initials(user.full_name)}
     </span>

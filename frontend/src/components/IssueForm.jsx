@@ -4,13 +4,13 @@ import { useToast } from '../context'
 import { Field, Modal, PRIORITIES, RECURRENCES, Spinner, TYPES, statusesOf } from '../ui'
 import { RichEditor } from './RichText'
 
-export default function IssueForm({ projects, defaultProjectId, defaultStatus = 'todo', defaultFeatureId, onClose }) {
+export default function IssueForm({ projects, defaultProjectId, defaultStatus = 'todo', defaultFeatureId, draft, onClose }) {
   const toast = useToast()
   const selectable = projects.filter((p) => p.status !== 'archived')
   const [form, setForm] = useState({
     project_id: defaultProjectId || selectable[0]?.id || '',
-    title: '',
-    description: '',
+    title: draft?.title || '',
+    description: draft?.description || '',
     type: 'task',
     status: defaultStatus,
     priority: 'medium',

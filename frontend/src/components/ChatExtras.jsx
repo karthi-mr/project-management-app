@@ -1,6 +1,7 @@
 import { AtSign, Bot, Bug, CheckSquare, HelpCircle, Link2, Megaphone, Smile, Users } from 'lucide-react'
 import { api } from '../api'
 import { Avatar } from '../ui'
+import { PersonHover } from './ChatMenus'
 
 /* Chat extras: @mention suggestions, “/” shortcuts, and how mentions and issue keys look in a message. */
 
@@ -134,11 +135,9 @@ export function MessageText({ text, conv, me, onIssue }) {
       const person = byUsername.get(name)
       const everyone = conv.kind === 'group' && EVERYONE.has(name)
       if (person || everyone) {
-        parts.push(
-          <span key={match.index} className={`mention ${person?.id === me.id || everyone ? 'me' : ''}`} title={person ? `@${person.username}` : 'Everyone in this group'}>
-            <AtSign size={11} strokeWidth={2.5} />{person ? person.full_name : name}
-          </span>,
-        )
+        parts.push(person
+          ? <PersonHover key={match.index} person={person} className={`mention ${person.id === me.id ? 'me' : ''}`}><AtSign size={11} strokeWidth={2.5} />{person.full_name}</PersonHover>
+          : <span key={match.index} className="mention me" title="Everyone in this group"><AtSign size={11} strokeWidth={2.5} />{name}</span>)
         if (trailing) parts.push(trailing)
       } else {
         parts.push(match[1])
