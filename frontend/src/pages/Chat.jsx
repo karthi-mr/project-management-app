@@ -477,11 +477,9 @@ function Thread({ conv, online, people, onBack, onActivity, onGroupChanged }) {
             {hasMore && <button className="btn btn-ghost btn-sm" style={{ alignSelf: 'center' }} onClick={loadOlder}>Load earlier messages</button>}
             {messages.map((m, n) => {
               const previous = messages[n - 1]
-              const next = messages[n + 1]
               const mine = m.sender?.id === user.id
               const newDay = !previous || dayKey(previous.created_at) !== dayKey(m.created_at)
               const sameAsPrevious = !newDay && previous?.sender?.id === m.sender?.id && new Date(m.created_at) - new Date(previous.created_at) < 5 * 60000
-              const lastOfRun = !next || next.sender?.id !== m.sender?.id || dayKey(next.created_at) !== dayKey(m.created_at) || new Date(next.created_at) - new Date(m.created_at) >= 5 * 60000
               if (!m.sender) {
                 return (
                   <div key={m.id} style={{ display: 'contents' }}>
@@ -493,11 +491,11 @@ function Thread({ conv, online, people, onBack, onActivity, onGroupChanged }) {
               return (
                 <div key={m.id} style={{ display: 'contents' }}>
                   {newDay && <div className="chat-day">{dayLabel(m.created_at)}</div>}
-                  <div className={`msg ${mine ? 'mine' : ''} ${sameAsPrevious ? '' : 'first'}`}>
-                    {!mine && <span className="avatar-slot">{lastOfRun && <Avatar user={m.sender} size={28} />}</span>}
+                  <div className={`msg ${mine ? 'mine' : ''} ${sameAsPrevious ? '' : 'first'} ${!mine && (m.mentions?.includes(user.id) || (isGroup && m.mentions_all)) ? 'mentions-me' : ''}`}>
+                    <span className="avatar-slot">{sameAsPrevious ? <span className="msg-clock">{clock(m.created_at)}</span> : <Avatar user={m.sender} size={36} />}</span>
                     <div className="msg-col">
-                      {isGroup && !mine && !sameAsPrevious && <span className="msg-name">{m.sender?.full_name}</span>}
-                      <div className={`bubble ${m.image_url ? 'has-image' : ''} ${!mine && (m.mentions?.includes(user.id) || (isGroup && m.mentions_all)) ? 'mentions-me' : ''}`} title={new Date(m.created_at).toLocaleString(localeTag(), withZone())}>
+                      {!sameAsPrevious && <span className="msg-name">{mine ? 'You' : m.sender?.full_name} <time dateTime={m.created_at}>{clock(m.created_at)}</time></span>}
+                      <div className={`bubble ${m.image_url ? 'has-image' : ''}`} title={new Date(m.created_at).toLocaleString(localeTag(), withZone())}>
                         {m.reply_to && (
                           <span className="quote" style={m.image_url ? { margin: '2px 2px 6px' } : undefined}>
                             <b>{m.reply_to.sender_name}</b>{m.reply_to.body}
@@ -521,7 +519,6 @@ function Thread({ conv, online, people, onBack, onActivity, onGroupChanged }) {
                           ))}
                         </div>
                       )}
-                      {lastOfRun && <span className="msg-time">{clock(m.created_at)}</span>}
                       {mine && lastMine?.id === m.id && !isGroup && otherRead >= m.id && <span className="msg-seen"><CheckCheck size={11} style={{ verticalAlign: -1 }} /> Seen</span>}
                       {mine && lastMine?.id === m.id && isGroup && (() => {
                         const seen = Object.entries(reads).filter(([, last]) => last >= m.id).map(([id]) => nameOf(Number(id)))
@@ -533,7 +530,7 @@ function Thread({ conv, online, people, onBack, onActivity, onGroupChanged }) {
                       <button onClick={() => { setReplyTo(m); inputRef.current?.focus() }} aria-label="Reply" title="Reply"><Reply size={14} /></button>
                       {mine && <button className="danger" onClick={() => remove(m)} aria-label="Delete message" title="Delete"><Trash2 size={14} /></button>}
                       {picker === m.id && (
-                        <div className="emoji-pop" style={mine ? { right: 0 } : { left: 0 }}>
+                        <div className="emoji-pop" style={{ right: 0 }}>
                           {REACTIONS.map((emoji) => <button key={emoji} onClick={() => react(m, emoji)} aria-label={`React ${emoji}`}>{emoji}</button>)}
                         </div>
                       )}

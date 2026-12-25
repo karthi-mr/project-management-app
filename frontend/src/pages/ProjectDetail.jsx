@@ -178,13 +178,11 @@ export default function ProjectDetail() {
 
   return (
     <div className={`page ${project.can_edit ? '' : 'read-only'}`}>
-      <Link to="/projects" className="row small muted" style={{ gap: 4, marginBottom: 10, width: 'fit-content' }}>
-        <ChevronLeft size={14} /> Projects
-      </Link>
       <div className="project-head" style={{ '--p': project.color }}>
       <div className="page-header">
-        <div className="row" style={{ gap: 14, minWidth: 0 }}>
-          <ProjectIcon project={project} size={44} />
+        <div className="row" style={{ gap: 12, minWidth: 0 }}>
+          <Link to="/projects" className="btn btn-icon btn-ghost btn-sm" aria-label="All projects" title="All projects"><ChevronLeft size={18} /></Link>
+          <ProjectIcon project={project} size={38} />
           <div style={{ minWidth: 0 }}>
             <div className="row row-wrap">
               <h1>{project.name}</h1>
@@ -213,6 +211,7 @@ export default function ProjectDetail() {
           <span>You have <b>view-only</b> access to this project. Ask the owner{project.owner ? `, ${project.owner.full_name},` : ''} if you need to make changes.</span>
         </div>
       )}
+      <div className="project-nav">
       <div className="tab-groups" role="tablist" aria-label="Project areas">
         {groups.map((g) => (
           <button
@@ -239,6 +238,7 @@ export default function ProjectDetail() {
             {key === 'members' && <span className="pill">{project.members.length}</span>}
           </button>
         ))}
+      </div>
       </div>
 
       {(tab === 'board' || tab === 'list') && (

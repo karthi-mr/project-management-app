@@ -122,10 +122,12 @@ function NewProjectModal({ onClose }) {
   }
 
   return (
-    <Modal title="New project" onClose={onClose}>
+    <Modal title="New project" onClose={onClose} size="lg">
       <form onSubmit={submit}>
         <div className="modal-body">
           {error && <div className="form-error">{error}</div>}
+          <div className="form-split">
+          <div className="form-col">
           <div className="form-grid" style={{ gridTemplateColumns: '1fr 130px' }}>
             <Field label="Name">
               <input
@@ -169,6 +171,8 @@ function NewProjectModal({ onClose }) {
             </Field>
           )}
           <ProjectFormFields form={form} setForm={setForm} />
+          </div>
+          <div className="form-col">
           <Field label="Stage sign-off for features and milestones" hint="You can change this later in the project's settings." as="div">
             <SignoffModePicker value={form.signoff_mode} onChange={(signoff_mode) => setForm((f) => ({ ...f, signoff_mode }))} strictLocked={!user?.org?.features?.includes('approvals_advanced')} />
           </Field>
@@ -186,6 +190,8 @@ function NewProjectModal({ onClose }) {
               </div>
             </Field>
           )}
+          </div>
+          </div>
         </div>
         <div className="modal-footer">
           <button type="button" className="btn" onClick={onClose}>Cancel</button>

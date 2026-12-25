@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Bookmark, CalendarDays, FileUp, ListChecks, MessageSquare, Plus, Repeat, Search, Trash2 } from 'lucide-react'
+import { Bookmark, CalendarDays, FileUp, ListChecks, MessageSquare, Plus, Repeat, Search, Trash2, SlidersHorizontal } from 'lucide-react'
 import { api, notifyChanged } from '../../api'
 import { useConfirm, useToast } from '../../context'
 import { useUndoDelete } from '../../components/useUndo'
@@ -101,12 +101,18 @@ export function SavedFilters({ projectId, filters, setFilters }) {
 export function FilterBar({ projectId, statuses, filters, setFilters, members, features, showStatus, onCreate, onImport }) {
   const set = (name) => (e) => setFilters((f) => ({ ...f, [name]: e.target.value }))
   const active = Object.values(filters).some(Boolean)
+  const count = Object.entries(filters).filter(([k, v]) => k !== 'q' && v).length
+  const [open, setOpen] = useState(false)
   return (
-    <div className="toolbar">
+    <div className="toolbar filter-bar">
+      <div className="filter-top">
       <div className="input-icon">
         <Search size={15} />
-        <input className="input search-input" placeholder="Filter issues…" value={filters.q} onChange={set('q')} />
+        <input className="input search-input" placeholder="Filter issues…" value={filters.q} onChange={set('q')} aria-label="Filter issues" />
       </div>
+      <button type="button" className="btn filter-toggle" onClick={() => setOpen((v) => !v)} aria-expanded={open}><SlidersHorizontal size={15} /> Filters{count > 0 && <span className="pill">{count}</span>}</button>
+      </div>
+      <div className={`filter-set ${open ? 'open' : ''}`}>
       <select className="select" value={filters.assignee} onChange={set('assignee')} aria-label="Assignee">
         <option value="">Any assignee</option>
         <option value="none">Unassigned</option>
@@ -135,12 +141,12 @@ export function FilterBar({ projectId, statuses, filters, setFilters, members, f
       </select>
       {active && <button className="btn btn-ghost btn-sm" onClick={() => setFilters(EMPTY_FILTERS)}>Clear</button>}
       <SavedFilters projectId={projectId} filters={filters} setFilters={setFilters} />
+      </div>
       {onCreate && (
-        <>
-          <span className="grow" />
+        <div className="filter-actions">
           {onImport && <button className="btn" onClick={onImport} title="Import from Excel, CSV, Jira or Trello"><FileUp size={15} /> Import</button>}
           <button className="btn btn-primary" onClick={onCreate}><Plus size={16} /> New issue</button>
-        </>
+        </div>
       )}
     </div>
   )

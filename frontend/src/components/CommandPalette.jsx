@@ -32,7 +32,8 @@ import { Modal, ProjectIcon, TypeIcon, useOpenIssue } from '../ui'
 
 export const SHORTCUTS = [
   [['Ctrl', 'K'], 'Open the command palette (⌘K on Mac)'],
-  [['/'], 'Search projects'],
+  [['C'], 'Create an issue'],
+  [['/'], 'Search projects and issues'],
   [['G', 'D'], 'Go to Dashboard'],
   [['G', 'P'], 'Go to Projects'],
   [['G', 'R'], 'Go to Roadmap'],
@@ -103,10 +104,13 @@ export default function CommandPalette({ open, setOpen, onToggleSidebar }) {
         navigate(GO[key])
       } else if (key === 'g') pendingG.current = Date.now()
       else if (e.key === '?') setHelp(true)
-      else if (e.key === '[') onToggleSidebar()
+      else if (key === 'c') {
+        e.preventDefault()
+        window.dispatchEvent(new Event('pm:new-issue'))
+      } else if (e.key === '[') onToggleSidebar()
       else if (e.key === '/') {
         e.preventDefault()
-        document.querySelector('input[aria-label="Search projects"]')?.focus()
+        document.querySelector('input[aria-label="Search projects and issues"]')?.focus()
       }
     }
     document.addEventListener('keydown', onKey)
@@ -163,6 +167,7 @@ export default function CommandPalette({ open, setOpen, onToggleSidebar }) {
       ...(user.is_platform_admin ? [{ icon: Building2, label: 'Owner console', to: '/platform' }] : []),
     ]
     const actions = [
+      { icon: ListChecks, label: 'Create an issue', hint: 'C', action: () => window.dispatchEvent(new Event('pm:new-issue')) },
       { icon: PanelLeft, label: 'Collapse or expand the sidebar', hint: '[', action: onToggleSidebar },
       { icon: Sun, label: 'Use light theme', action: () => setTheme('light') },
       { icon: Moon, label: 'Use dark theme', action: () => setTheme('dark') },

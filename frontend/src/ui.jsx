@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
   AlertOctagon,
@@ -14,6 +14,7 @@ import {
   Zap,
 } from 'lucide-react'
 import { localeTag, withZone } from './i18n'
+import { useConfirm } from './context'
 
 /* ───────────── Constants ───────────── */
 
@@ -138,7 +139,7 @@ export function Avatar({ user, size = 28, title }) {
   return (
     <span
       className="avatar"
-      style={{ width: size, height: size, fontSize: size * 0.4, background: user.avatar_color }}
+      style={{ width: size, height: size, fontSize: size * 0.4, '--av': user.avatar_color }}
       title={title || user.full_name}
     >
       {initials(user.full_name)}
@@ -153,7 +154,7 @@ export function ProjectIcon({ project, size = 38 }) {
     return <img className="project-icon project-logo" src={project.logo_url} alt="" style={{ width: size, height: size, borderRadius: radius }} loading="lazy" />
   }
   return (
-    <span className="project-icon" style={{ background: project.color, width: size, height: size, borderRadius: radius, fontSize: Math.max(9, size * 0.34) }}>
+    <span className="project-icon" style={{ '--pc': project.color, width: size, height: size, borderRadius: radius, fontSize: Math.max(9, size * 0.34) }}>
       {project.key.slice(0, 3)}
     </span>
   )
@@ -267,24 +268,78 @@ export function Empty({ icon: Icon, title, children, action }) {
   )
 }
 
+// Dialogs can open on top of each other; only the top one reacts to the keyboard.
+const openDialogs = []
+const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+
+/**
+ * Every dialog fills 80% of the page (a full-width sheet on phones), with its title and buttons always
+ * in view. `size="lg"` uses the whole width; other sizes keep their fields in a readable column.
+ * Clicking outside or pressing Escape asks first when a form has unsaved typing.
+ */
 export function Modal({ title, onClose, children, footer, size = 'md' }) {
+  const confirm = useConfirm()
+  const box = useRef(null)
+  const dirty = useRef(false)
+  const asking = useRef(false)
+  const dismiss = useRef(null)
+  dismiss.current = async () => {
+    if (asking.current) return
+    if (dirty.current) {
+      asking.current = true
+      const discard = await confirm({ title: 'Discard what you typed?', message: 'This has not been saved.', confirmLabel: 'Discard', cancelLabel: 'Keep editing', danger: true })
+      asking.current = false
+      if (!discard) return
+    }
+    onClose()
+  }
+
   useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && onClose()
-    document.addEventListener('keydown', onKey)
+    const me = {}
+    const cameFrom = document.activeElement
+    openDialogs.push(me)
     document.body.style.overflow = 'hidden'
+    if (!box.current.contains(document.activeElement)) box.current.focus()
+    const onKey = (e) => {
+      if (openDialogs[openDialogs.length - 1] !== me || document.querySelector('[role="alertdialog"]')) return
+      if (e.key === 'Escape' && !e.defaultPrevented) dismiss.current()
+      if (e.key === 'Tab') {
+        const items = [...box.current.querySelectorAll(FOCUSABLE)].filter((el) => el.offsetParent)
+        const first = items[0]
+        const last = items[items.length - 1]
+        if (!first) return
+        const at = document.activeElement
+        if (e.shiftKey && (at === first || at === box.current)) { e.preventDefault(); last.focus() }
+        else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus() }
+      }
+    }
+    document.addEventListener('keydown', onKey)
     return () => {
       document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = ''
+      openDialogs.splice(openDialogs.indexOf(me), 1)
+      if (openDialogs.length === 0) document.body.style.overflow = ''
+      if (cameFrom?.isConnected) cameFrom.focus?.({ preventScroll: true })
     }
-  }, [onClose])
+  }, [])
+
+  const onEdit = (e) => { if (e.target.closest?.('form')) dirty.current = true }
 
   return (
-    <div className="modal-backdrop" onMouseDown={onClose}>
-      <div className={`modal modal-${size}`} role="dialog" aria-modal="true" onMouseDown={(e) => e.stopPropagation()}>
+    <div className="modal-backdrop" onMouseDown={() => dismiss.current()}>
+      <div
+        ref={box}
+        className={`modal modal-${size}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label={typeof title === 'string' ? title : undefined}
+        tabIndex={-1}
+        onMouseDown={(e) => e.stopPropagation()}
+        onInput={onEdit}
+      >
         {title !== undefined && (
           <div className="modal-header">
             <h2>{title}</h2>
-            <button className="btn btn-icon btn-ghost" onClick={onClose} aria-label="Close">
+            <button className="btn btn-icon btn-ghost" onClick={() => dismiss.current()} aria-label="Close">
               <X size={18} />
             </button>
           </div>

@@ -95,10 +95,20 @@ export default function IssueForm({ projects, defaultProjectId, defaultStatus = 
   }
 
   return (
-    <Modal title="New issue" onClose={onClose} size="md">
+    <Modal title="New issue" onClose={onClose} size="lg">
       <form onSubmit={submit}>
         <div className="modal-body">
           {error && <div className="form-error">{error}</div>}
+          <div className="form-split">
+          <div className="form-col">
+          <Field label="Title">
+            <input className="input" value={form.title} onChange={set('title')} maxLength={200} placeholder="What needs to be done?" autoFocus required />
+          </Field>
+          <Field label="Description" as="div">
+            <RichEditor value={form.description} onChange={(description) => setForm((f) => ({ ...f, description }))} members={project?.members} minHeight={260} placeholder="Add details, steps to reproduce, acceptance criteria… Paste screenshots straight in." />
+          </Field>
+          </div>
+          <div className="form-col">
           <Field label="Project">
             <select
               className="select"
@@ -138,12 +148,6 @@ export default function IssueForm({ projects, defaultProjectId, defaultStatus = 
               </select>
             </Field>
           )}
-          <Field label="Title">
-            <input className="input" value={form.title} onChange={set('title')} maxLength={200} placeholder="What needs to be done?" autoFocus required />
-          </Field>
-          <Field label="Description" as="div">
-            <RichEditor value={form.description} onChange={(description) => setForm((f) => ({ ...f, description }))} members={project?.members} minHeight={110} placeholder="Add details, steps to reproduce, acceptance criteria… Paste screenshots straight in." />
-          </Field>
           {features.length > 0 && (
             <Field label="Feature" hint="The feature this work belongs to">
               <select className="select" value={form.feature_id} onChange={set('feature_id')}>
@@ -205,6 +209,8 @@ export default function IssueForm({ projects, defaultProjectId, defaultStatus = 
             <Field label="Labels" hint="Comma separated">
               <input className="input" value={form.labels} onChange={set('labels')} placeholder="frontend, api" />
             </Field>
+          </div>
+          </div>
           </div>
         </div>
         <div className="modal-footer">

@@ -22,15 +22,17 @@ import {
   ListChecks,
   LogOut,
   Menu,
+  Plus,
   MessagesSquare,
   Search,
   Users,
 } from 'lucide-react'
 import { api, onChanged } from '../api'
-import { useAuth } from '../context'
-import { Avatar, ProjectIcon, ProjectStatusBadge, roleLabel } from '../ui'
+import { useAuth, useToast } from '../context'
+import { Avatar, ProjectIcon, ProjectStatusBadge, StatusBadge, TypeIcon, roleLabel, useOpenIssue } from '../ui'
 import ThemeToggle from './ThemeToggle'
 import IssueModal from './IssueModal'
+import IssueForm from './IssueForm'
 import NotificationBell from './NotificationBell'
 import CommandPalette from './CommandPalette'
 import Assistant from './Assistant'
@@ -46,6 +48,8 @@ function GlobalSearch() {
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
   const boxRef = useRef(null)
+  const openIssue = useOpenIssue()
+  const [issues, setIssues] = useState([])
 
   // The project list is small, so it is loaded once and filtered as you type.
   const load = () => api('/projects').then(setProjects).catch(() => setProjects([]))
@@ -58,15 +62,30 @@ function GlobalSearch() {
   }, [])
 
   const term = query.trim().toLowerCase()
-  const results = term && projects
+  useEffect(() => {
+    setIssues([])
+    if (term.length < 2) return undefined
+    let stale = false
+    const timer = setTimeout(() => {
+      api(`/issues?limit=6&q=${encodeURIComponent(term)}`).then((rows) => !stale && setIssues(rows)).catch(() => {})
+    }, 180)
+    return () => {
+      stale = true
+      clearTimeout(timer)
+    }
+  }, [term])
+
+  const found = term && projects
     ? projects
         .filter((p) => `${p.name} ${p.key} ${p.description} ${p.owner?.full_name || ''}`.toLowerCase().includes(term))
         .sort((a, b) => (b.name.toLowerCase().startsWith(term) || b.key.toLowerCase() === term) - (a.name.toLowerCase().startsWith(term) || a.key.toLowerCase() === term))
-        .slice(0, 8)
+        .slice(0, 5)
     : null
+  const results = found && [...found.map((project) => ({ project })), ...issues.map((issue) => ({ issue }))]
 
-  const go = (project) => {
-    navigate(`/projects/${project.id}`)
+  const go = ({ project, issue }) => {
+    if (issue) openIssue(issue.id)
+    else navigate(`/projects/${project.id}`)
     setOpen(false)
     setQuery('')
   }
@@ -98,7 +117,7 @@ function GlobalSearch() {
             if (!projects) load()
           }}
           onKeyDown={onKeyDown}
-          aria-label="Search projects"
+          aria-label="Search projects and issues"
         />
       </div>
       {open && term && (
@@ -106,16 +125,16 @@ function GlobalSearch() {
           {!results ? (
             <div className="muted small" style={{ padding: 10 }}>Searching…</div>
           ) : results.length === 0 ? (
-            <div className="muted small" style={{ padding: 10 }}>No projects match “{query.trim()}”.</div>
+            <div className="muted small" style={{ padding: 10 }}>No projects or issues match “{query.trim()}”.</div>
           ) : (
-            results.map((p, n) => (
-              <button key={p.id} className="search-item" style={n === active ? { background: 'var(--surface-2)' } : undefined} onMouseEnter={() => setActive(n)} onClick={() => go(p)}>
-                <ProjectIcon project={p} size={26} />
+            results.map((r, n) => (
+              <button key={r.issue ? `i${r.issue.id}` : `p${r.project.id}`} className="search-item" style={n === active ? { background: 'var(--surface-2)' } : undefined} onMouseEnter={() => setActive(n)} onClick={() => go(r)}>
+                {r.issue ? <TypeIcon type={r.issue.type} /> : <ProjectIcon project={r.project} size={26} />}
                 <span className="grow truncate">
-                  <span style={{ fontWeight: 600 }}>{p.name}</span>{' '}
-                  <span className="faint small">{p.key}{p.owner ? ` · ${p.owner.full_name}` : ''}</span>
+                  <span style={{ fontWeight: 600 }}>{r.issue ? r.issue.title : r.project.name}</span>{' '}
+                  <span className="faint small">{r.issue ? r.issue.key : `${r.project.key}${r.project.owner ? ` · ${r.project.owner.full_name}` : ''}`}</span>
                 </span>
-                <ProjectStatusBadge status={p.status} />
+                {r.issue ? <StatusBadge issue={r.issue} /> : <ProjectStatusBadge status={r.project.status} />}
               </button>
             ))
           )}
@@ -134,6 +153,24 @@ export default function Layout() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [chatUnread, setChatUnread] = useState(0)
   const [paletteOpen, setPaletteOpen] = useState(false)
+  const toast = useToast()
+  const [creatingIn, setCreatingIn] = useState(null)
+  const readOnly = Boolean(user.org?.read_only)
+  // Create an issue from any page; inside a project, that project is already chosen.
+  const startIssue = useCallback(async () => {
+    try {
+      const rows = (await api('/projects')).filter((p) => p.can_edit && p.status !== 'archived')
+      if (rows.length === 0) toast('Create or join a project first, then you can add issues to it.', 'info')
+      else setCreatingIn(rows)
+    } catch (err) {
+      toast(err.message, 'error')
+    }
+  }, [toast])
+  useEffect(() => {
+    if (readOnly) return undefined
+    window.addEventListener('pm:new-issue', startIssue)
+    return () => window.removeEventListener('pm:new-issue', startIssue)
+  }, [startIssue, readOnly])
   const [collapsed, setCollapsed] = useState(() => {
     try {
       return localStorage.getItem('pm_sidebar') === 'collapsed'
@@ -345,10 +382,11 @@ export default function Layout() {
             <Command size={13} /> {t('top.commands')} <kbd>Ctrl K</kbd>
           </button>
           <span className="grow" />
+          {!readOnly && <button className="btn btn-primary top-create" onClick={startIssue} title="Create an issue (C)" aria-label="Create issue"><Plus size={16} /> <span className="hide-mobile">Create</span></button>}
           <span className="hide-mobile"><ThemeToggle /></span>
           <NotificationBell />
         </header>
-        <LicenseBanner />
+        <LicenseBanner path={location.pathname} />
         {notices.filter((n) => !hidden.includes(n.id)).map((n) => (
           <div key={n.id} className={`license-banner ${n.level === 'warning' ? 'warn' : ''}`}>
             <Megaphone size={16} />
@@ -361,6 +399,13 @@ export default function Layout() {
 
       <CommandPalette open={paletteOpen} setOpen={setPaletteOpen} onToggleSidebar={toggleSidebar} />
       {mod.assistant !== false && <Assistant />}
+      {creatingIn && (
+        <IssueForm
+          projects={creatingIn}
+          defaultProjectId={creatingIn.find((p) => location.pathname === `/projects/${p.id}`)?.id || creatingIn[0].id}
+          onClose={() => setCreatingIn(null)}
+        />
+      )}
       {issueId && <IssueModal key={issueId} issueId={issueId} onClose={closeIssue} />}
     </div>
   )

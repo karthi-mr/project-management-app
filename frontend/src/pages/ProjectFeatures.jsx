@@ -150,7 +150,7 @@ export function FeatureModal({ project, featureId, releases, onClose }) {
 
   return (
     <>
-      <Modal title={isNew ? 'New feature' : 'Feature'} onClose={onClose} size={isNew ? 'md' : 'lg'}>
+      <Modal title={isNew ? 'New feature' : 'Feature'} onClose={onClose} size="lg">
         <form onSubmit={submit}>
           <div className="modal-body">
             {error && <div className="form-error">{error}</div>}

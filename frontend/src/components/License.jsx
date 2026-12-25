@@ -115,7 +115,7 @@ export function GatedPage({ feature, children }) {
 }
 
 /** Strip under the top bar: trial countdown, expiry warning, read-only notice. */
-export function LicenseBanner() {
+export function LicenseBanner({ path = '/' }) {
   const { user } = useAuth()
   const org = user.org
   if (!org) return null
@@ -145,6 +145,8 @@ export function LicenseBanner() {
   }
   if (!isAdmin || days == null) return null
   if (org.status === 'trial') {
+    // Early in the trial it stays out of the way of the work.
+    if (days > 5 && path !== '/' && path !== '/billing') return null
     return (
       <div className={`license-banner ${days <= 3 ? 'warn' : ''}`}>
         <Clock size={16} />

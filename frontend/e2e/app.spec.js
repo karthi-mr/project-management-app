@@ -421,3 +421,38 @@ test('attach, download and remove a document on an issue', async ({ page, reques
   await expect(dialog.getByText('No files yet.', { exact: false })).toBeVisible()
   errors.check()
 })
+
+test('dialogs fill 80% of the page and never lose typing by accident; create and search work from any page', async ({ page, request }) => {
+  const ws = await signUp(request)
+  const project = await call(request, ws.token, 'POST', '/api/projects', { name: 'Harbour App', key: 'HRB' })
+  await signInAs(page, ws.token)
+  await page.setViewportSize({ width: 1400, height: 1000 })
+
+  // Create from a page that has nothing to do with the project.
+  await page.goto('/calendar')
+  await page.getByRole('button', { name: 'Create issue' }).first().click()
+  const dialog = page.getByRole('dialog', { name: 'New issue' })
+  await expect(dialog).toBeVisible()
+  await expect.poll(async () => Math.round((await dialog.boundingBox()).width)).toBe(1120)
+  await expect.poll(async () => Math.round((await dialog.boundingBox()).height)).toBe(800)
+
+  // Clicking outside with something typed asks first, and keeps it.
+  await dialog.getByLabel('Title').fill('Dock timetable is wrong')
+  await page.mouse.click(10, 500)
+  await expect(page.getByRole('alertdialog')).toContainText('Discard what you typed?')
+  await page.getByRole('button', { name: 'Keep editing' }).click()
+  await expect(dialog.getByLabel('Title')).toHaveValue('Dock timetable is wrong')
+  await dialog.getByLabel('Project').selectOption(String(project.id))
+  await dialog.locator('form').getByRole('button', { name: 'Create issue' }).click()
+  await expect(dialog).toHaveCount(0)
+
+  // Nothing typed: Escape simply closes. The C key opens it again.
+  await page.keyboard.press('c')
+  await expect(dialog).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+
+  await page.getByLabel('Search projects and issues').fill('timetable')
+  await page.locator('.search-item', { hasText: 'Dock timetable is wrong' }).click()
+  await expect(page.getByLabel('Issue title')).toHaveValue('Dock timetable is wrong')
+})

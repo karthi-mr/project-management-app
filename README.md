@@ -67,6 +67,9 @@ Other people on your network can reach the app at `http://<this-computer's-addre
 
 **Look and feel**
 - Profile photos and project logos (PNG, JPEG, GIF or WebP up to 5 MB, stored in the database).
+- Create an issue from any page with the **Create** button or the `C` key; the top search finds projects
+  and issues.
+- Dialogs fill 80% of the page (a full-width sheet on phones) and ask before discarding unsaved typing.
 - Appearance settings on the Profile page: light / dark / system theme, an accent colour and a
   comfortable or compact density. These are remembered per browser.
 - Collapsible sidebar (the button at the bottom, or press `[`), loading skeletons and illustrated

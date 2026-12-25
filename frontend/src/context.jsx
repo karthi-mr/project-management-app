@@ -234,7 +234,7 @@ export function FeedbackProvider({ children }) {
       </div>
       {dialog && (
         <div className="modal-backdrop" onMouseDown={() => close(false)}>
-          <div className="modal modal-sm" role="alertdialog" onMouseDown={(e) => e.stopPropagation()}>
+          <div className="modal modal-sm" role="alertdialog" aria-modal="true" aria-label={dialog.title} onMouseDown={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); close(false) } }}>
             <div className="confirm-body">
               <div className={`confirm-icon ${dialog.danger ? 'danger' : ''}`}>
                 <AlertTriangle size={20} />
@@ -245,13 +245,13 @@ export function FeedbackProvider({ children }) {
               </div>
             </div>
             <div className="modal-footer">
-              <button className="btn" onClick={() => close(false)}>
-                Cancel
+              <button className="btn" onClick={() => close(false)} autoFocus={Boolean(dialog.danger)}>
+                {dialog.cancelLabel || 'Cancel'}
               </button>
               <button
                 className={`btn ${dialog.danger ? 'btn-danger' : 'btn-primary'}`}
                 onClick={() => close(true)}
-                autoFocus
+                autoFocus={!dialog.danger}
               >
                 {dialog.confirmLabel || 'Confirm'}
               </button>
