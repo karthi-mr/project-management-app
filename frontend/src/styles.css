@@ -40,20 +40,21 @@
 }
 
 :root[data-theme='dark'] {
-  --side: color-mix(in oklab, var(--accent) 20%, #050b0a);
-  --bg: #0e1614;
-  --surface: #15201d;
-  --surface-2: #1c2a26;
-  --surface-3: #283a35;
-  --border: #253631;
-  --border-strong: #3c554d;
-  --text: #e8f1ee;
-  --text-2: #aabdb6;
-  --text-3: #93a79f;
+  /* Neutral charcoal, never tinted: the accent is only for buttons, links and what is selected. */
+  --side: #0f1115;
+  --bg: #16181d;
+  --surface: #1e2127;
+  --surface-2: #272b32;
+  --surface-3: #333842;
+  --border: #2e323a;
+  --border-strong: #4a505c;
+  --text: #eceef2;
+  --text-2: #b6bbc6;
+  --text-3: #a0a6b2;
   --wait-text: #ffcf70;
   --accent-hover: color-mix(in srgb, var(--accent) 86%, #fff);
   --accent-text: color-mix(in srgb, var(--accent) 50%, #fff);
-  --accent-soft: color-mix(in srgb, var(--accent) 26%, var(--surface));
+  --accent-soft: color-mix(in srgb, var(--accent) 22%, var(--surface));
   --danger: #f26d78;
   --danger-soft: #3b1b20;
   --success: #4fd08c;
@@ -1388,7 +1389,7 @@ kbd { display: inline-block; min-width: 20px; padding: 1px 5px; border-radius: 5
 .chat-compose:focus-within { border-color: var(--accent); }
 
 /* ───────────── Less chrome, more work ───────────── */
-.avatar:not(.avatar-empty, .avatar-more, .avatar-img) { background: color-mix(in srgb, var(--av, var(--text-3)) 66%, #0a1512); }
+.avatar:not(.avatar-empty, .avatar-more, .avatar-img) { background: color-mix(in srgb, var(--av, var(--text-3)) 58%, #0a1512); }
 .project-icon:not(.project-logo) { background: color-mix(in srgb, var(--pc, var(--accent)) 84%, #0a1512); }
 .lifecycle li.now .lifecycle-dot { color: var(--text); }
 .kcol-header .n { color: var(--text-2); }
@@ -1469,3 +1470,7 @@ kbd { display: inline-block; min-width: 20px; padding: 1px 5px; border-radius: 5
   .issue-cards td.c-due { grid-column: 4; grid-row: 3; }
   .issue-cards td.c-updated { display: none; }
 }
+
+/* In the dark the big panels are cards like any other, not blocks of colour. */
+:root[data-theme='dark'] :is(.day-hero, .hero-card) { background: var(--surface); border: 1px solid var(--border); }
+:root[data-theme='dark'] .license-banner:not(.warn, .danger) { background: var(--surface-2); }
