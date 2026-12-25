@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { CalendarDays, FolderKanban, Plus, Search } from 'lucide-react'
+import { CalendarDays, FileUp, FolderKanban, Plus, Search } from 'lucide-react'
 import { api, notifyChanged, onChanged } from '../api'
 import { useAuth, useToast } from '../context'
 import {
@@ -21,6 +21,7 @@ import {
   isOverdue,
 } from '../ui'
 import SignoffModePicker from '../components/SignoffModePicker'
+import ImportWizard from '../components/ImportWizard'
 
 function suggestKey(name) {
   const words = name.toUpperCase().replace(/[^A-Z0-9 ]/g, '').split(/\s+/).filter(Boolean)
@@ -206,6 +207,7 @@ export default function Projects() {
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState('current')
   const [creating, setCreating] = useState(false)
+  const [importing, setImporting] = useState(false)
 
   useEffect(() => {
     const load = () => api('/projects').then(setProjects).catch((e) => setError(e.message))
@@ -231,11 +233,16 @@ export default function Projects() {
           <h1>Projects</h1>
           <p>{projects.length} project{projects.length === 1 ? '' : 's'} you can access.</p>
         </div>
-        {canCreate && (
-          <button className="btn btn-primary" onClick={() => setCreating(true)}>
-            <Plus size={16} /> New project
-          </button>
-        )}
+        <span className="row" style={{ gap: 8 }}>
+          {(canCreate || projects.some((p) => p.can_edit)) && (
+            <button className="btn" onClick={() => setImporting(true)} title="Import from Excel, CSV, Jira or Trello"><FileUp size={15} /> Import</button>
+          )}
+          {canCreate && (
+            <button className="btn btn-primary" onClick={() => setCreating(true)}>
+              <Plus size={16} /> New project
+            </button>
+          )}
+        </span>
       </div>
 
       {projects.length > 0 && (
@@ -317,6 +324,8 @@ export default function Projects() {
       )}
 
       {creating && <NewProjectModal onClose={() => setCreating(false)} />}
+
+      {importing && <ImportWizard projects={projects.filter((p) => p.can_edit && p.status !== 'archived')} allowNew={canCreate} onClose={() => setImporting(false)} />}
     </div>
   )
 }

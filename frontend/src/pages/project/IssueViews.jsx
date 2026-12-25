@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Bookmark, CalendarDays, ListChecks, MessageSquare, Plus, Repeat, Search, Trash2 } from 'lucide-react'
+import { Bookmark, CalendarDays, FileUp, ListChecks, MessageSquare, Plus, Repeat, Search, Trash2 } from 'lucide-react'
 import { api, notifyChanged } from '../../api'
 import { useConfirm, useToast } from '../../context'
 import { useUndoDelete } from '../../components/useUndo'
@@ -98,7 +98,7 @@ export function SavedFilters({ projectId, filters, setFilters }) {
   )
 }
 
-export function FilterBar({ projectId, statuses, filters, setFilters, members, features, showStatus, onCreate }) {
+export function FilterBar({ projectId, statuses, filters, setFilters, members, features, showStatus, onCreate, onImport }) {
   const set = (name) => (e) => setFilters((f) => ({ ...f, [name]: e.target.value }))
   const active = Object.values(filters).some(Boolean)
   return (
@@ -138,6 +138,7 @@ export function FilterBar({ projectId, statuses, filters, setFilters, members, f
       {onCreate && (
         <>
           <span className="grow" />
+          {onImport && <button className="btn" onClick={onImport} title="Import from Excel, CSV, Jira or Trello"><FileUp size={15} /> Import</button>}
           <button className="btn btn-primary" onClick={onCreate}><Plus size={16} /> New issue</button>
         </>
       )}

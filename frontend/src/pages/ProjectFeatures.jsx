@@ -25,6 +25,7 @@ import {
 } from '../ui'
 import IssueForm from '../components/IssueForm'
 import { FeatureTimeLog } from '../components/IssueExtras'
+import Attachments from '../components/Attachments'
 import { ApprovalBadge, RequestApprovalModal, StageSignoff, WatchButton } from '../components/ProjectRules'
 
 /* ───────────── Feature modal (create + edit) ───────────── */
@@ -248,6 +249,7 @@ export function FeatureModal({ project, featureId, releases, onClose }) {
             {!isNew && user.org?.features?.includes('time_tracking') && user.org?.modules?.time !== false && (
               <FeatureTimeLog feature={feature} canManage={project.can_manage} />
             )}
+            {!isNew && feature && <Attachments kind="features" itemId={feature.id} canEdit={Boolean(project.can_edit)} canManage={Boolean(project.can_manage)} />}
           </div>
           <div className="modal-footer">
             {canDelete && (

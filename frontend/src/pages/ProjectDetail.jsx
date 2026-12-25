@@ -17,6 +17,7 @@ import Tests from './Tests'
 import { EMPTY_FILTERS, applyFilters, FilterBar, Board, IssueTable } from './project/IssueViews'
 import { Milestones } from './project/Milestones'
 import { Modules } from './project/Modules'
+import ImportWizard from '../components/ImportWizard'
 import { Members, ActivityFeed } from './project/Team'
 import { ProjectSettings } from './project/ProjectSettings'
 
@@ -81,6 +82,7 @@ export default function ProjectDetail() {
   const [milestones, setMilestones] = useState([])
   const [features, setFeatures] = useState([])
   const [modules, setModules] = useState([])
+  const [importing, setImporting] = useState(false)
   const [releases, setReleases] = useState([])
   const [risks, setRisks] = useState([])
   const [checks, setChecks] = useState([])
@@ -238,13 +240,13 @@ export default function ProjectDetail() {
 
       {(tab === 'board' || tab === 'list') && (
         <>
-          <FilterBar projectId={project.id} statuses={statusesOf(project)} filters={filters} setFilters={setFilters} members={project.members} features={features} showStatus={tab === 'list'} onCreate={project.can_edit ? () => setCreateStatus('todo') : undefined} />
+          <FilterBar projectId={project.id} statuses={statusesOf(project)} filters={filters} setFilters={setFilters} members={project.members} features={features} showStatus={tab === 'list'} onCreate={project.can_edit ? () => setCreateStatus('todo') : undefined} onImport={project.can_edit ? () => setImporting(true) : undefined} />
           {issues.length === 0 ? (
             <div className="card">
               <Empty
                 icon={Columns3}
                 title="No issues yet"
-                action={<button className="btn btn-primary" onClick={() => setCreateStatus('todo')}><Plus size={16} /> New issue</button>}
+                action={<span className="row" style={{ gap: 8 }}><button className="btn btn-primary" onClick={() => setCreateStatus('todo')}><Plus size={16} /> New issue</button>{project.can_edit && <button className="btn" onClick={() => setImporting(true)}>Import from Excel, Jira or Trello</button>}</span>}
               >
                 Create the first issue to start tracking work in {project.name}.
               </Empty>
@@ -275,6 +277,7 @@ export default function ProjectDetail() {
       {tab === 'docs' && <Documents key={project.id} project={project} />}
       {tab === 'reports' && <Reports project={project} issues={issues} features={features} milestones={milestones} risks={risks} />}
       {tab === 'milestones' && <Milestones project={project} milestones={milestones} reload={load} />}
+      {importing && <ImportWizard projects={[project]} projectId={project.id} onClose={() => { setImporting(false); load() }} />}
       {tab === 'modules' && <Modules project={project} features={features} milestones={milestones} onOpenFeature={setFeatureParam} reload={load} />}
       {tab === 'members' && <Members project={project} issues={issues} reload={load} />}
       {tab === 'activity' && <ActivityFeed projectId={project.id} />}

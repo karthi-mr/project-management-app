@@ -625,3 +625,37 @@ leaves Trackly and it costs nothing to run. Type **help** to see everything it u
   `/task <title>` and `/bug <title>` draft an issue with the assistant,
   `/ask <question>` asks the assistant, `/me <action>` posts "Dana is reviewing designs",
   `/shrug` adds ¯\_(ツ)_/¯, and `/help` lists them.
+
+## Importing work
+
+Bring existing tasks in from **Excel (.xlsx), CSV, Jira or Trello**: the **Import** button on the
+Projects page (into an existing or a new project) or on a project's Board and List tabs.
+
+1. Choose the file and the project. Up to 10 MB and 5,000 rows per file.
+2. Check what each column becomes (title, description, type, status, priority, assignee, dates,
+   estimate, labels, feature, milestone). The suggestions are filled in; statuses and people from
+   the file are matched to Trackly's and can be changed. A preview shows the first rows.
+3. Import. Everything is created in one go, or nothing is if something is wrong.
+
+- **Jira** (Export → Excel CSV, all fields): epics become features with their tasks under them,
+  sprints and fix versions become milestones, estimates come in hours, and the Jira key is kept in
+  each description.
+- **Trello** (board menu → Export as JSON): lists become statuses, checklists become sub-tasks,
+  labels and members come across; archived cards are left out.
+- **Excel/CSV**: one task per row, column names in the first row. Dates like 03/04/2027 are read
+  as 3 April unless you untick "day first".
+- People in the file who are not in Trackly stay unassigned; assigned people are added to the
+  project if needed. Imported issues do not send notifications.
+
+## Attachments
+
+Issues and features take attachments: PDF, Word, Excel, PowerPoint, OpenDocument, text, CSV, ZIP
+and images, up to 20 MB each and 50 per item. Drop files on the Attachments section or use
+**Attach files**. PDFs and pictures open in a new tab; everything else downloads.
+
+- Files are private: they download only for people who can open that issue or feature, and are
+  checked by their contents (a renamed program or web page is refused) and always delivered as a
+  download, so nothing uploaded can run inside Trackly.
+- Viewers can open and download; members who can edit can attach; a file is removed by the person
+  who added it or the project owner.
+- Files are stored in the database, so they are included in the normal backups.

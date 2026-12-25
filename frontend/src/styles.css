@@ -1235,3 +1235,24 @@ kbd { display: inline-block; min-width: 20px; padding: 1px 5px; border-radius: 5
 .compose-popup { max-width: 460px; }
 /* On the chat page the message box and Send button sit at the bottom right. */
 .assistant-fab.raised { bottom: 96px; }
+
+/* ───────────── Attachments ───────────── */
+.attachments { border-radius: 10px; transition: background .15s; }
+.attachments.dragging { outline: 2px dashed var(--accent); outline-offset: 4px; background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.attachment-list { display: flex; flex-direction: column; gap: 4px; }
+.attachment { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); }
+.attachment-icon { color: var(--accent); flex: none; }
+.attachment-name { text-decoration: none; flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; border: 0; background: none; padding: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.attachment-name .truncate { max-width: 100%; font-weight: 600; font-size: 13px; }
+.attachment-name:hover .truncate { color: var(--accent); }
+
+/* ───────────── Import ───────────── */
+.import-sources { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.import-source { display: flex; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; }
+.import-source > svg { color: var(--accent); flex: none; margin-top: 2px; }
+.import-mapping { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; }
+.import-pairs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 14px; }
+.import-pair { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; font-size: 13px; }
+.import-done { display: flex; align-items: center; gap: 8px; font-size: 15px; color: #16a34a; }
+.import-done b { color: var(--text); }
+@media (max-width: 760px) { .import-sources, .import-mapping, .import-pairs { grid-template-columns: 1fr; } }

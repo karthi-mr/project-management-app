@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Plus, Repeat, Send, Trash2, X } from 'lucide-react'
 import { RichEditor, RichText } from './RichText'
 import { CustomFields, TimeLog } from './IssueExtras'
+import Attachments from './Attachments'
 import { WatchButton } from './ProjectRules'
 import { api, notifyChanged } from '../api'
 import { useAuth, useConfirm, useToast } from '../context'
@@ -264,6 +265,8 @@ export default function IssueModal({ issueId, onClose }) {
               <button className="btn btn-sm btn-icon" disabled={!checkDraft.trim()} aria-label="Add sub-task"><Plus size={14} /></button>
             </form>
           </div>
+
+          <Attachments kind="issues" itemId={issue.id} canEdit={Boolean(project?.can_edit)} canManage={Boolean(project?.can_manage)} />
 
           <div>
             <div className="section-title">Comments · {issue.comments.length}</div>

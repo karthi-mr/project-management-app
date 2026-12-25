@@ -74,7 +74,9 @@ def read_file(key: str, db: Session = Depends(get_db)):
     # The key is a long random token, so the URL itself is the permission (an <img> tag
     # cannot send the sign-in header).
     stored = db.scalar(select(StoredFile).where(StoredFile.key == key))
-    if not stored:
+    # Only pictures are served by their key. Attachments and import uploads are private and go
+    # through endpoints that check who is asking.
+    if not stored or not stored.content_type.startswith("image/"):
         raise HTTPException(404, "File not found")
     return Response(
         content=stored.data,
